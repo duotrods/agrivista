@@ -13,7 +13,7 @@ Follow these steps in order. It takes about 15 minutes. Keep the old project unt
    - If it fails halfway, create a fresh project and run it again instead of patching a half-built one.
 3. Open a new query, paste [`supabase/setup/verify.sql`](setup/verify.sql) and run it. **Every row must say `OK`.** If any row says `MISSING`, stop and send me that row.
 
-This script is built from the 25 files in `supabase/migrations/`. After you add a new migration, run `npm run db:bundle` to refresh it (the test suite fails if it is out of date).
+This script is built from the files in `supabase/migrations/`. After you add a new migration, run `npm run db:bundle` to refresh it (the test suite fails if it is out of date).
 
 ## 3. Storage
 The script creates the public bucket **`media`** (photos, 360° images, report photos). Check **Storage** in the dashboard: `media` must exist and be **Public**. If it is missing, create it by hand with that exact name and Public turned on.

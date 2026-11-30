@@ -3,7 +3,7 @@
 --
 -- Run it once in the Supabase SQL Editor. It is not meant to be re-run on a project that
 -- already has the tables (some policies are created without a "drop if exists").
--- Includes 25 migrations: 0001_phase0_schema.sql to 0025_remove_unused_settings.sql.
+-- Includes 26 migrations: 0001_phase0_schema.sql to 0026_table_grants.sql.
 
 -- ============================================================
 -- 0001_phase0_schema.sql
@@ -1440,3 +1440,14 @@ grant execute on function public.admin_delete_user(uuid) to authenticated;
 -- These settings were never read by the app, so remove them from system_settings.
 delete from public.system_settings
 where key in ('max_upload_mb', 'map_default_center');
+
+-- ============================================================
+-- 0026_table_grants.sql
+-- ============================================================
+-- Newer Supabase projects do not give API roles access to new tables automatically.
+-- Signed-in users get table access; row level security still decides which rows.
+-- Signed-out visitors get none: the public pages only call the public functions.
+
+grant usage on schema public to anon, authenticated;
+grant select, insert, update, delete on all tables in schema public to authenticated;
+grant execute on function public.is_lgu_staff(), public.is_admin() to authenticated;

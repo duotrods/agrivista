@@ -35,7 +35,6 @@ test('LGU approval controls Community visibility', async (t) => {
     await db.exec(await readFile(new URL(file, migrations), 'utf8'))
   }
   await db.exec(`
-    grant select, insert, update, delete on all tables in schema public to authenticated;
     grant select on all tables in schema public to anon;
   `)
 

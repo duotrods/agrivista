@@ -36,6 +36,10 @@ checks as (
          exists (select 1 from pg_trigger where tgname = name and not tgisinternal)
   from expected_triggers
   union all
+  select 'signed-in users can access ' || name,
+         coalesce(has_table_privilege('authenticated', to_regclass('public.' || name), 'select, insert, update, delete'), false)
+  from expected_tables
+  union all
   select 'storage bucket "media" exists and is public',
          exists (select 1 from storage.buckets where id = 'media' and public)
   union all
