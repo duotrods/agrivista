@@ -24,5 +24,5 @@ export function useGeolocation() {
     )
   }
 
-  return { position, error, loading, locate }
+  return { position, setPosition, error, loading, locate }
 }

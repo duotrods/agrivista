@@ -92,7 +92,7 @@ test.describe('farmer', () => {
     await pick(page, 'Soil type', 'clay')
     await pick(page, 'Irrigation type', 'irrigated')
     await panel.getByRole('button', { name: 'Use My Location' }).click()
-    await expect(panel.getByText(/GPS: 7\.0731/)).toBeVisible()
+    await expect(panel.getByText(/Pinned: 7\.0731/)).toBeVisible()
     await panel.getByRole('button', { name: 'Submit for LGU Approval' }).click()
     await expect(page).toHaveURL(/\/fields\/[0-9a-f-]{36}$/)
     const created = backend.writes.find((w) => w.method === 'POST' && w.table === 'rice_fields')
@@ -100,7 +100,7 @@ test.describe('farmer', () => {
     await expect(page.getByRole('heading', { name: 'Palayan ni Rod' })).toBeVisible()
   })
 
-  test('a field cannot be submitted without a GPS location', async ({ page }) => {
+  test('a field needs a location, which can be pinned on the map', async ({ page }) => {
     await page.goto('/fields/new')
     const panel = page.getByRole('dialog', { name: 'Add a new field' })
     await panel.getByLabel('Field name').fill('No GPS Field')
@@ -113,8 +113,24 @@ test.describe('farmer', () => {
     await pick(page, 'Soil type', 'loam')
     await pick(page, 'Irrigation type', 'rainfed')
     await panel.getByRole('button', { name: 'Submit for LGU Approval' }).click()
-    await expect(panel.getByText('Use "Use My Location" to set the field GPS position first.')).toBeVisible()
+    await expect(panel.getByText('Pin your field on the map or tap "Use My Location" first.')).toBeVisible()
     expect(backend.writes.filter((w) => w.table === 'rice_fields')).toHaveLength(0)
+
+    // Map buttons must not drop a pin, and Escape in full screen must keep the form open.
+    await panel.getByRole('button', { name: 'Full screen' }).click()
+    await page.keyboard.press('Escape')
+    await expect(panel.getByRole('button', { name: 'Full screen' })).toBeVisible()
+    await expect(panel.getByText(/Pinned:/)).toHaveCount(0)
+
+    // Tapping the map is enough to submit, with no GPS.
+    await panel.locator('.leaflet-container').click({ position: { x: 200, y: 180 } })
+    await expect(panel.getByText(/Pinned: 6\.9/)).toBeVisible()
+    await expect(panel.locator('.field-pin')).toBeVisible()
+    await panel.getByRole('button', { name: 'Submit for LGU Approval' }).click()
+    await expect(page).toHaveURL(/\/fields\/[0-9a-f-]{36}$/)
+    const created = backend.writes.find((w) => w.method === 'POST' && w.table === 'rice_fields')
+    expect(created.body.latitude).toBeCloseTo(6.94, 1)
+    expect(created.body.longitude).toBeCloseTo(126.02, 1)
   })
 
   test('Monitoring lists fields and opens the report panel with the current stage filled in', async ({ page }) => {

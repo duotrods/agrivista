@@ -6,7 +6,7 @@ import { FIELD_STATUS_COLORS, FIELD_STATUS_LABELS } from '../../lib/constants'
 const iconCache = new Map()
 
 // A pin tinted by crop status, so the map reads at a glance.
-function pinIcon(color) {
+export function pinIcon(color) {
   if (!iconCache.has(color)) {
     iconCache.set(color, L.divIcon({
       className: 'field-pin',

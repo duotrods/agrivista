@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Circle, CircleMarker, MapContainer, Marker, Polygon, ScaleControl, TileLayer, useMap, useMapEvents } from 'react-leaflet'
 import { FIELD_STATUSES, FIELD_STATUS_COLORS, FIELD_STATUS_LABELS } from '../../lib/constants'
 import { BASE_LAYERS, DEFAULT_LAYER_ID, MAP_MAX_ZOOM } from '../../lib/mapLayers'
-import { FieldMarker } from './FieldMarker'
+import { FieldMarker, pinIcon } from './FieldMarker'
 
 // Barangay Caganganan, Banaybanay, Davao Oriental
 const DEFAULT_CENTER = [6.944854, 126.017437]
@@ -27,6 +27,15 @@ function RecenterOnFirstPoint({ center, hasPoints }) {
     if (hasPoints && !hadPoints.current) map.setView([lat, lng])
     hadPoints.current = hasPoints
   }, [map, lat, lng, hasPoints])
+  return null
+}
+
+// Brings a pin set from outside the map (e.g. GPS) into view; taps are already visible.
+function ShowPin({ lat, lng }) {
+  const map = useMap()
+  useEffect(() => {
+    if (!map.getBounds().contains([lat, lng])) map.setView([lat, lng], 17)
+  }, [map, lat, lng])
   return null
 }
 
@@ -84,7 +93,8 @@ function MapTools({ points, fullscreen, onFullscreen }) {
   const button = 'flex h-8 w-8 items-center justify-center text-sm hover:bg-gray-100'
   return (
     <>
-      <div className="absolute left-2.5 top-24 z-1000 flex flex-col divide-y overflow-hidden rounded border bg-white shadow" onClick={(e) => e.stopPropagation()}>
+      {/* Leaflet listens natively, so a React stopPropagation would not stop these clicks reaching the map. */}
+      <div ref={(el) => { if (el) L.DomEvent.disableClickPropagation(el) }} className="absolute left-2.5 top-24 z-1000 flex flex-col divide-y overflow-hidden rounded border bg-white shadow">
         <button type="button" onClick={fitAll} className={button} aria-label="Show all fields" title="Show all fields">⤢</button>
         <button type="button" onClick={locate} disabled={locating} className={button} aria-label="Show my location" title="My location">{locating ? '…' : '◎'}</button>
         <button type="button" onClick={onFullscreen} className={button} aria-label={fullscreen ? 'Exit full screen' : 'Full screen'} title={fullscreen ? 'Exit full screen' : 'Full screen'}>{fullscreen ? '✕' : '⛶'}</button>
@@ -119,7 +129,7 @@ function polygonCenter(points) {
   return [points.reduce((sum, p) => sum + p.lat, 0) / points.length, points.reduce((sum, p) => sum + p.lng, 0) / points.length]
 }
 
-export function MapView({ fields = [], boundaryPoints = [], onMapClick, onPointMove, fieldLinkBase = '/fields', size = 'default' }) {
+export function MapView({ fields = [], boundaryPoints = [], pin = null, onMapClick, onPointMove, fieldLinkBase = '/fields', size = 'default' }) {
   const [layerId, setLayerId] = useState(loadLayerId)
   const [fullscreen, setFullscreen] = useState(false)
   const layer = BASE_LAYERS.find((l) => l.id === layerId) ?? BASE_LAYERS[0]
@@ -140,13 +150,18 @@ export function MapView({ fields = [], boundaryPoints = [], onMapClick, onPointM
 
   useEffect(() => {
     if (!fullscreen) return
-    const onKey = (e) => e.key === 'Escape' && setFullscreen(false)
-    document.addEventListener('keydown', onKey)
-    return () => document.removeEventListener('keydown', onKey)
+    // Capture phase, so Escape leaves full screen without also closing a surrounding drawer.
+    const onKey = (e) => {
+      if (e.key !== 'Escape') return
+      e.stopPropagation()
+      setFullscreen(false)
+    }
+    document.addEventListener('keydown', onKey, true)
+    return () => document.removeEventListener('keydown', onKey, true)
   }, [fullscreen])
 
   return (
-    <div className={fullscreen ? 'fixed inset-0 z-2000 bg-white' : size === 'large' ? 'relative h-[72vh] min-h-115 w-full' : 'relative h-112 w-full'}>
+    <div className={fullscreen ? 'fixed inset-0 z-2000 bg-white' : size === 'large' ? 'relative h-[72vh] min-h-115 w-full' : size === 'small' ? 'relative h-72 w-full' : 'relative h-112 w-full'}>
       <div className="absolute right-2 top-2 z-1000 flex max-w-[calc(100%-1rem)] flex-wrap justify-end overflow-hidden rounded border bg-white text-xs shadow" role="group" aria-label="Map layer">
         {BASE_LAYERS.map(({ id, label }) => (
           <button key={id} type="button" aria-pressed={layerId === id} onClick={() => chooseLayer(id)} className={`px-2 py-1 ${layerId === id ? 'bg-green-700 text-white' : 'hover:bg-gray-50'}`}>{label}</button>
@@ -171,6 +186,12 @@ export function MapView({ fields = [], boundaryPoints = [], onMapClick, onPointM
           ) : (
             <CircleMarker key={i} center={[point.lat, point.lng]} radius={6} pathOptions={{ color: '#1B5E20', fillColor: '#F9A825', fillOpacity: 1 }} />
           ),
+        )}
+        {pin && (
+          <>
+            <ShowPin lat={pin.lat} lng={pin.lng} />
+            <Marker position={[pin.lat, pin.lng]} icon={pinIcon('#1B5E20')} draggable eventHandlers={{ dragend: (e) => onMapClick(e.target.getLatLng()) }} />
+          </>
         )}
         <Legend statuses={legendStatuses} />
       </MapContainer>

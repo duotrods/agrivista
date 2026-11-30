@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { Drawer } from '../common/Drawer'
 import { Select } from '../common/Select'
 import { FieldDetailsInputs } from './FieldDetailsInputs'
+import { MapView } from '../maps/MapView'
 import { useAuth } from '../../hooks/useAuth'
 import { useGeolocation } from '../../hooks/useGeolocation'
 import { FIELD_STATUSES, FIELD_STATUS_LABELS, PUROKS } from '../../lib/constants'
@@ -13,7 +14,7 @@ const FORM_ID = 'add-field-form'
 // Add Field as a right-hand panel. It is mounted only while open, so closing it resets the form.
 export function AddFieldDrawer({ onClose }) {
   const { user, profile } = useAuth()
-  const { position, error: geoError, loading: locating, locate } = useGeolocation()
+  const { position, setPosition, error: geoError, loading: locating, locate } = useGeolocation()
   const [fieldName, setFieldName] = useState('')
   const [purok, setPurok] = useState(null)
   const [details, setDetails] = useState({
@@ -32,10 +33,15 @@ export function AddFieldDrawer({ onClose }) {
   const [submitting, setSubmitting] = useState(false)
   const navigate = useNavigate()
 
+  function pinAt({ lat, lng }) {
+    setPosition({ latitude: lat, longitude: lng })
+    setError(null)
+  }
+
   async function handleSubmit(e) {
     e.preventDefault()
     if (!position) {
-      setError('Use "Use My Location" to set the field GPS position first.')
+      setError('Pin your field on the map or tap "Use My Location" first.')
       return
     }
     setError(null)
@@ -107,10 +113,13 @@ export function AddFieldDrawer({ onClose }) {
         </FieldDetailsInputs>
 
         <h3 className="form-section-title">Location</h3>
-        <p className="location-help">Stand near your field when capturing its GPS location. You can draw its boundary after saving.</p>
+        <p className="location-help">Tap the map to pin your field, or use your location if you are standing in it. Drag the pin to adjust. You can draw its boundary after saving.</p>
+        <div className="mb-3">
+          <MapView size="small" pin={position && { lat: position.latitude, lng: position.longitude }} onMapClick={pinAt} />
+        </div>
         <div className="flex flex-wrap items-center gap-3">
           <button type="button" onClick={locate} disabled={locating} className="tb-btn">{locating ? 'Getting location...' : 'Use My Location'}</button>
-          {position && <p className="text-sm text-gray-600">GPS: {position.latitude.toFixed(6)}, {position.longitude.toFixed(6)}</p>}
+          {position && <p className="text-sm text-gray-600">Pinned: {position.latitude.toFixed(6)}, {position.longitude.toFixed(6)}</p>}
         </div>
         {geoError && <p className="mt-2 text-sm text-red-600">{geoError}</p>}
         {error && <p className="mt-2 text-sm text-red-600">{error}</p>}
