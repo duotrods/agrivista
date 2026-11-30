@@ -54,7 +54,7 @@ export async function submitReport({ fieldId, submittedBy, summary, reportDate, 
 export async function listAllReports() {
   const { data, error } = await supabase
     .from('field_reports')
-    .select('*, field:rice_fields(field_name, purok), submitter:profiles!submitted_by(full_name)')
+    .select('*, field:rice_fields(field_name, purok, area_hectares, crop_variety), submitter:profiles!submitted_by(full_name), reviewer:profiles!reviewed_by(full_name)')
     .order('created_at', { ascending: false })
   if (error) throw error
   return data

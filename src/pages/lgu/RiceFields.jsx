@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { Select } from '../../components/common/Select'
 import { PageHeader } from '../../components/layout/PageHeader'
 import { FIELD_STATUSES, FIELD_STATUS_LABELS, PUROKS } from '../../lib/constants'
@@ -20,6 +20,9 @@ function readView() {
   } catch { return 'list' }
 }
 
+// Fields opened from this page show the map first, with the details behind a button.
+const MAP_FIRST = { mapFirst: true }
+
 const reviewKey = (f) => (f.is_verified ? 'approved' : f.review_status ?? 'pending')
 
 export function RiceFields() {
@@ -31,6 +34,7 @@ export function RiceFields() {
   const [status, setStatus] = useState('')
   const [review, setReview] = useState('')
   const [view, setView] = useState(readView)
+  const navigate = useNavigate()
 
   useEffect(() => {
     listAllFields().then(setFields).catch((err) => setError(err.message)).finally(() => setLoading(false))
@@ -85,9 +89,9 @@ export function RiceFields() {
           {visible.map((field) => {
             const [text, tone] = reviewBadge(field)
             return (
-              <li key={field.id} className="flex flex-col gap-2 rounded border bg-white p-4">
+              <li key={field.id} className="relative flex flex-col gap-2 rounded border bg-white p-4 hover:border-green-600">
                 <div className="flex items-start justify-between gap-2">
-                  <Link to={`/lgu/fields/${field.id}`} className="min-w-0 truncate font-medium text-green-700 hover:underline">{field.field_name}</Link>
+                  <Link to={`/lgu/fields/${field.id}`} state={MAP_FIRST} className="min-w-0 truncate font-medium text-green-700 after:absolute after:inset-0 hover:underline">{field.field_name}</Link>
                   <span className={`shrink-0 rounded px-2 py-0.5 text-xs ${tone}`}>{text}</span>
                 </div>
                 <p className="text-sm text-gray-600">{field.farmer?.full_name ?? 'Unknown farmer'}</p>
@@ -107,8 +111,8 @@ export function RiceFields() {
               {visible.map((field) => {
                 const [text, tone] = reviewBadge(field)
                 return (
-                  <tr key={field.id} className="border-t">
-                    <td data-label="Field" className="p-2"><Link to={`/lgu/fields/${field.id}`} className="text-green-700 hover:underline">{field.field_name}</Link></td>
+                  <tr key={field.id} className="cursor-pointer border-t" onClick={(e) => { if (!e.target.closest('a')) navigate(`/lgu/fields/${field.id}`, { state: MAP_FIRST }) }}>
+                    <td data-label="Field" className="p-2"><Link to={`/lgu/fields/${field.id}`} state={MAP_FIRST} className="text-green-700 hover:underline">{field.field_name}</Link></td>
                     <td data-label="Farmer" className="p-2">{field.farmer?.full_name ?? 'Unknown farmer'}</td>
                     <td data-label="Purok" className="p-2">{field.purok ?? '—'}</td>
                     <td data-label="Crop status" className="p-2">{FIELD_STATUS_LABELS[field.field_status] ?? field.field_status}</td>
@@ -125,9 +129,9 @@ export function RiceFields() {
         {visible.map((field) => {
           const [text, tone] = reviewBadge(field)
           return (
-            <li key={field.id} className="flex items-center justify-between gap-3 rounded border px-3 py-2">
+            <li key={field.id} className="relative flex items-center justify-between gap-3 rounded border px-3 py-2 hover:border-green-600">
               <div className="min-w-0">
-                <Link to={`/lgu/fields/${field.id}`} className="text-green-700 hover:underline">{field.field_name}</Link>
+                <Link to={`/lgu/fields/${field.id}`} state={MAP_FIRST} className="text-green-700 after:absolute after:inset-0 hover:underline">{field.field_name}</Link>
                 <p className="text-xs text-gray-500">{field.farmer?.full_name ?? 'Unknown farmer'} · {field.purok ?? '—'} · {FIELD_STATUS_LABELS[field.field_status] ?? field.field_status}</p>
               </div>
               <span className={`shrink-0 rounded px-2 py-0.5 text-xs ${tone}`}>{text}</span>

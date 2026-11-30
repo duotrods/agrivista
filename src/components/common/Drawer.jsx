@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 
-/** Right-hand slide-over panel: header, scrolling body, and an optional pinned footer. */
-export function Drawer({ title, onClose, busy = false, footer, children }) {
+/** Right-hand slide-over panel (or centred popup): header, scrolling body, and an optional pinned footer. */
+export function Drawer({ title, onClose, busy = false, centered = false, footer, children }) {
   useEffect(() => {
     const onKey = (e) => { if (e.key === 'Escape' && !busy) onClose() }
     document.addEventListener('keydown', onKey)
@@ -14,7 +14,7 @@ export function Drawer({ title, onClose, busy = false, footer, children }) {
   }, [onClose, busy])
 
   return (
-    <div className="drawer-root" onClick={busy ? undefined : onClose}>
+    <div className={`drawer-root${centered ? ' is-centered' : ''}`} onClick={busy ? undefined : onClose}>
       <aside role="dialog" aria-modal="true" aria-labelledby="drawer-title" className="drawer-panel" onClick={(e) => e.stopPropagation()}>
         <header className="drawer-header">
           <h2 id="drawer-title">{title}</h2>

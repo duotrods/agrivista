@@ -66,6 +66,12 @@ test.describe('LGU staff', () => {
   test('approving a pending field verifies it and notifies the farmer', async ({ page }) => {
     await page.goto(`/lgu/fields/${IDS.fieldPending}`)
     await page.getByRole('button', { name: 'Approve for Community' }).click()
+    const dialog = page.getByRole('dialog', { name: 'Approve this field?' })
+    await dialog.getByRole('button', { name: 'Cancel' }).click()
+    await expect(dialog).toHaveCount(0)
+    expect(backend.writes.filter((w) => w.table === 'rice_fields')).toHaveLength(0)
+    await page.getByRole('button', { name: 'Approve for Community' }).click()
+    await dialog.getByRole('button', { name: 'Approve', exact: true }).click()
     await expect.poll(() => backend.writes.find((w) => w.method === 'PATCH' && w.table === 'rice_fields')?.body).toEqual({ is_verified: true })
     const note = await expect.poll(() => backend.writes.find((w) => w.method === 'POST' && w.table === 'notifications')?.body).toMatchObject({ user_id: IDS.farmer, title: 'Field approved', type: 'success' })
     expect(note).toBeUndefined()
@@ -82,6 +88,7 @@ test.describe('LGU staff', () => {
     await page.getByLabel('Note to farmer').fill('Area looks too large, please check')
     await expect(reject).toBeEnabled()
     await correct.click()
+    await page.getByRole('dialog', { name: 'Request a correction?' }).getByRole('button', { name: 'Send request' }).click()
     await expect.poll(() => backend.writes.find((w) => w.method === 'PATCH' && w.table === 'rice_fields')?.body).toEqual({ review_status: 'needs_correction', review_note: 'Area looks too large, please check' })
     await expect.poll(() => backend.writes.find((w) => w.table === 'notifications' && w.body.title === 'Field needs correction')?.body.message).toContain('Area looks too large')
     await expect(page.getByText('Your note to the farmer: Area looks too large, please check')).toBeVisible()
@@ -91,6 +98,7 @@ test.describe('LGU staff', () => {
     await page.goto(`/lgu/fields/${IDS.fieldPending}`)
     await page.getByLabel('Note to farmer').fill('Duplicate of another field')
     await page.getByRole('button', { name: 'Reject', exact: true }).click()
+    await page.getByRole('dialog', { name: 'Reject this field?' }).getByRole('button', { name: 'Reject' }).click()
     await expect.poll(() => backend.writes.find((w) => w.method === 'PATCH' && w.table === 'rice_fields')?.body.review_status).toBe('rejected')
     await expect.poll(() => backend.writes.find((w) => w.table === 'notifications' && w.body.title === 'Field rejected')?.body.type).toBe('warning')
   })
@@ -122,6 +130,26 @@ test.describe('LGU staff', () => {
     await expect(page.getByRole('button', { name: 'Validate' })).toHaveCount(0)
   })
 
+  test('clicking a monitoring report card opens its details in a popup, with no link to the field', async ({ page }) => {
+    await page.goto('/lgu/reports')
+    const card = page.locator('.dash-list > li').first()
+    await expect(card.getByRole('link')).toHaveCount(0)
+    // Click an empty part of the card, not the title.
+    await card.click({ position: { x: 300, y: 20 } })
+    const popup = page.getByRole('dialog', { name: 'Palayan sa Taas' })
+    await expect(popup).toBeVisible()
+    for (const text of ['Waiting for LGU validation', 'Fe Farmer', 'Purok Malinawon', 'Planted', 'Healthy', 'Growing well, no pests seen']) {
+      await expect(popup.getByText(text, { exact: true })).toBeVisible()
+    }
+    await expect(popup.getByAltText('Report photo')).toBeVisible()
+    await popup.getByRole('button', { name: 'Validate' }).click()
+    await expect(popup.getByText(/^Validated by Liza LGU on /)).toBeVisible()
+    await expect(popup.getByRole('button', { name: 'Validate' })).toHaveCount(0)
+    await page.keyboard.press('Escape')
+    await expect(popup).toHaveCount(0)
+    await expect(page).toHaveURL(/\/lgu\/reports$/)
+  })
+
   test('Rice Fields switches between list, grid and table and remembers the choice', async ({ page }) => {
     await page.goto('/lgu/fields')
     await expect(page.getByText('Test Field')).toBeVisible()
@@ -132,6 +160,42 @@ test.describe('LGU staff', () => {
     await page.reload()
     await expect(page.getByRole('button', { name: 'Grid', exact: true })).toHaveAttribute('aria-pressed', 'true')
   })
+
+  for (const view of ['List', 'Grid', 'Table']) {
+    test(`a Rice Fields ${view.toLowerCase()} entry opens the map first, then the details from the map popup`, async ({ page }) => {
+      await page.goto('/lgu/fields')
+      await page.getByRole('button', { name: view, exact: true }).click()
+      // Click the entry itself (farmer name), not the field-name link.
+      const entry = page.locator(view === 'Table' ? 'tbody tr' : '.page-container ul > li', { hasText: 'Test Field' })
+      await entry.click({ position: { x: 30, y: (await entry.boundingBox()).height - 12 } })
+      await expect(page).toHaveURL(new RegExp(`/lgu/fields/${IDS.fieldPending}`))
+      await expect(page.locator('.leaflet-container')).toBeVisible()
+      await expect(page.getByRole('heading', { name: 'Submitted Field Information' })).toHaveCount(0)
+      // The popup is already open, with its button on screen.
+      const open = page.locator('.leaflet-popup').getByRole('link', { name: 'View details' })
+      await expect(open).toBeInViewport({ ratio: 1 })
+      await open.click()
+      await expect(page.getByRole('heading', { name: 'Submitted Field Information' })).toBeVisible()
+      await expect(page.getByRole('heading', { name: 'Monitoring Reports' })).toBeVisible()
+      await expect(page.locator('.leaflet-container')).toHaveCount(1)
+      // On the details page the popup no longer links to itself.
+      await page.locator('.field-pin').click()
+      await expect(page.locator('.leaflet-popup')).toBeVisible()
+      await expect(page.getByRole('link', { name: 'View details' })).toHaveCount(0)
+      // The browser's Back button returns to the map, and so does the page's Back link, after a reload too.
+      await page.goBack()
+      await expect(page.getByRole('heading', { name: 'Submitted Field Information' })).toHaveCount(0)
+      await expect(open).toBeVisible()
+      await open.click()
+      await page.reload()
+      await expect(page.getByRole('heading', { name: 'Submitted Field Information' })).toBeVisible()
+      // Back goes to the map, then to the list.
+      await page.getByRole('link', { name: /Back/ }).click()
+      await expect(page.getByRole('heading', { name: 'Submitted Field Information' })).toHaveCount(0)
+      await page.getByRole('link', { name: /Back/ }).click()
+      await expect(page).toHaveURL(/\/lgu\/fields$/)
+    })
+  }
 
   test('Crop Monitoring shows the five stage cards', async ({ page }) => {
     await page.goto('/lgu/crop-monitoring')

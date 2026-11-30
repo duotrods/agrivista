@@ -129,7 +129,10 @@ function polygonCenter(points) {
   return [points.reduce((sum, p) => sum + p.lat, 0) / points.length, points.reduce((sum, p) => sum + p.lng, 0) / points.length]
 }
 
-export function MapView({ fields = [], boundaryPoints = [], pin = null, onMapClick, onPointMove, fieldLinkBase = '/fields', size = 'default' }) {
+// `fit` fills the screen below a page heading.
+const HEIGHTS = { default: 'h-112', small: 'h-72', large: 'h-[72vh] min-h-115', fit: 'h-[calc(100dvh-18rem)] min-h-96' }
+
+export function MapView({ fields = [], boundaryPoints = [], pin = null, onMapClick, onPointMove, fieldLinkBase = '/fields', size = 'default', openPopup = false }) {
   const [layerId, setLayerId] = useState(loadLayerId)
   const [fullscreen, setFullscreen] = useState(false)
   const layer = BASE_LAYERS.find((l) => l.id === layerId) ?? BASE_LAYERS[0]
@@ -161,7 +164,7 @@ export function MapView({ fields = [], boundaryPoints = [], pin = null, onMapCli
   }, [fullscreen])
 
   return (
-    <div className={fullscreen ? 'fixed inset-0 z-2000 bg-white' : size === 'large' ? 'relative h-[72vh] min-h-115 w-full' : size === 'small' ? 'relative h-72 w-full' : 'relative h-112 w-full'}>
+    <div className={fullscreen ? 'fixed inset-0 z-2000 bg-white' : `relative w-full ${HEIGHTS[size]}`}>
       <div className="absolute right-2 top-2 z-1000 flex max-w-[calc(100%-1rem)] flex-wrap justify-end overflow-hidden rounded border bg-white text-xs shadow" role="group" aria-label="Map layer">
         {BASE_LAYERS.map(({ id, label }) => (
           <button key={id} type="button" aria-pressed={layerId === id} onClick={() => chooseLayer(id)} className={`px-2 py-1 ${layerId === id ? 'bg-green-700 text-white' : 'hover:bg-gray-50'}`}>{label}</button>
@@ -178,7 +181,7 @@ export function MapView({ fields = [], boundaryPoints = [], pin = null, onMapCli
         ))}
         <ScaleControl position="bottomright" imperial={false} />
         <MapTools points={framePoints} fullscreen={fullscreen} onFullscreen={() => setFullscreen((f) => !f)} />
-        {fields.map((field) => <FieldMarker key={field.id} field={field} linkBase={fieldLinkBase} />)}
+        {fields.map((field) => <FieldMarker key={field.id} field={field} linkBase={fieldLinkBase} openPopup={openPopup} />)}
         {boundaryPoints.length >= 3 && <Polygon positions={boundaryPoints.map((p) => [p.lat, p.lng])} pathOptions={{ color: '#1B5E20', fillOpacity: 0.3 }} />}
         {boundaryPoints.map((point, i) =>
           onPointMove ? (

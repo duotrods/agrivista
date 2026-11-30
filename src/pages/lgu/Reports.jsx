@@ -1,25 +1,33 @@
 import { PageHeader } from '../../components/layout/PageHeader'
 import { useEffect, useState } from 'react'
 import { ReportDetails } from '../../components/fields/ReportDetails'
-import { Link } from 'react-router-dom'
+import { ReportPopup } from '../../components/fields/ReportPopup'
 import { useAuth } from '../../hooks/useAuth'
 import { listAllReports, markReportReviewed } from '../../services/reportService'
 
 export function Reports() {
-  const { user } = useAuth()
+  const { user, profile } = useAuth()
   const [reports, setReports] = useState([])
   const [error, setError] = useState(null)
+  const [openId, setOpenId] = useState(null)
+  const [validating, setValidating] = useState(false)
+  const selected = reports.find((r) => r.id === openId)
 
   useEffect(() => {
     listAllReports().then(setReports).catch((err) => setError(err.message))
   }, [])
 
   async function handleReview(reportId) {
+    setValidating(true)
+    setError(null)
     try {
       const updated = await markReportReviewed(reportId, user.id)
-      setReports((prev) => prev.map((r) => (r.id === updated.id ? { ...r, ...updated } : r)))
+      const reviewer = { full_name: profile?.full_name }
+      setReports((prev) => prev.map((r) => (r.id === updated.id ? { ...r, ...updated, reviewer } : r)))
     } catch (err) {
       setError(err.message)
+    } finally {
+      setValidating(false)
     }
   }
 
@@ -32,10 +40,11 @@ export function Reports() {
         {reports.length === 0 && <p className="dash-empty">No reports submitted yet.</p>}
         <ul className="dash-list">
           {reports.map((r) => (
-            <li key={r.id}>
+            <li key={r.id} className="is-clickable">
               <div className="flex items-start justify-between gap-3">
                 <div>
-                  <Link to={`/lgu/fields/${r.field_id}`} className="dash-list-title">{r.field?.field_name ?? 'Unknown field'}</Link>
+                  {/* The title button stretches over the whole card, so clicking anywhere opens the report. */}
+                  <button type="button" aria-haspopup="dialog" onClick={() => { setError(null); setOpenId(r.id) }} className="dash-list-title text-left after:absolute after:inset-0">{r.field?.field_name ?? 'Unknown field'}</button>
                   <p className="dash-list-meta">
                     {r.submitter?.full_name ?? 'Unknown farmer'} · {r.field?.purok ?? '—'} · {new Date(r.report_date ?? r.created_at).toLocaleDateString()}
                   </p>
@@ -44,12 +53,13 @@ export function Reports() {
               </div>
               <div className="mt-2"><ReportDetails report={r} /></div>
               {r.status !== 'reviewed' && (
-                <div className="mt-3"><button type="button" onClick={() => handleReview(r.id)} className="row-btn is-edit">Validate</button></div>
+                <div className="mt-3"><button type="button" onClick={() => handleReview(r.id)} disabled={validating} className="row-btn is-edit relative z-10">Validate</button></div>
               )}
             </li>
           ))}
         </ul>
       </section>
+      {selected && <ReportPopup report={selected} error={error} validating={validating} onValidate={() => handleReview(selected.id)} onClose={() => setOpenId(null)} />}
     </div>
   )
 }

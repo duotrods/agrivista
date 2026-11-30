@@ -1,4 +1,5 @@
 import L from 'leaflet'
+import { useEffect, useRef } from 'react'
 import { Marker, Polygon, Popup } from 'react-leaflet'
 import { Link } from 'react-router-dom'
 import { FIELD_STATUS_COLORS, FIELD_STATUS_LABELS } from '../../lib/constants'
@@ -19,28 +20,31 @@ export function pinIcon(color) {
   return iconCache.get(color)
 }
 
-export function FieldMarker({ field, linkBase = '/fields' }) {
+export function FieldMarker({ field, linkBase = '/fields', openPopup = false }) {
+  const marker = useRef(null)
+  useEffect(() => { if (openPopup) marker.current?.openPopup() }, [openPopup])
   const color = FIELD_STATUS_COLORS[field.field_status] ?? '#6B7280'
   const outline = Array.isArray(field.polygon_coords) && field.polygon_coords.length >= 3
     ? field.polygon_coords.map((p) => [p.lat, p.lng])
     : null
   const popup = (
     <Popup>
-      <div className="text-sm">
-        <p className="font-semibold">{field.field_name}</p>
+      <div className="field-popup">
+        <p className="field-popup-title">{field.field_name}</p>
         {field.field_status && (
-          <p className="text-gray-600"><span className="mr-1 inline-block h-2 w-2 rounded-full" style={{ background: color }} />{FIELD_STATUS_LABELS[field.field_status] ?? field.field_status}</p>
+          <p><span className="mr-1.5 inline-block h-2 w-2 rounded-full" style={{ background: color }} />{FIELD_STATUS_LABELS[field.field_status] ?? field.field_status}</p>
         )}
-        {field.area_hectares != null && !field.popup_lines && <p className="text-gray-600">{field.area_hectares} ha</p>}
-        {field.popup_lines?.map((line) => <p key={line} className="text-gray-600">{line}</p>)}
-        {linkBase && <Link to={`${linkBase}/${field.id}`} className="text-green-700 underline">View field</Link>}
+        {field.area_hectares != null && !field.popup_lines && <p>{field.area_hectares} ha</p>}
+        {field.popup_lines?.map((line) => <p key={line}>{line}</p>)}
+        {/* replace={false}: the link may point at the current page, and Back should still return here. */}
+        {linkBase && <Link to={`${linkBase}/${field.id}`} replace={false} className="field-popup-btn">View details <span aria-hidden="true">&rarr;</span></Link>}
       </div>
     </Popup>
   )
   return (
     <>
       {outline && <Polygon positions={outline} pathOptions={{ color, weight: 2, fillColor: color, fillOpacity: 0.28 }}>{popup}</Polygon>}
-      <Marker position={[field.latitude, field.longitude]} icon={pinIcon(color)}>{popup}</Marker>
+      <Marker ref={marker} position={[field.latitude, field.longitude]} icon={pinIcon(color)}>{popup}</Marker>
     </>
   )
 }
