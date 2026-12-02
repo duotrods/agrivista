@@ -58,30 +58,66 @@ export function angleDifference(from, to) {
 const DAYS_MS = 24 * 60 * 60 * 1000
 const NEAR_HARVEST_DAYS = 14
 
+const CAMERA_HEIGHT_M = 1.5
+const VERTICAL_FOV_DEG = 65
+const NEAR_PLANE_M = 0.5
+
 /**
- * Classifies a field into the AR overlay categories from the capstone
- * proposal: land condition, newly planted, growth status, to be harvested.
+ * Screen [x, y] corners of a ground polygon as the camera sees it; empty when it is entirely behind.
+ * `heading` is the compass direction of the camera, `pitch` its angle above (+) or below (-) level.
  */
-export function getFieldARCategory(field) {
-  if (field.field_status === 'fallow' || field.field_status === 'land_prep') {
-    return { key: 'land_condition', label: 'Land Condition', color: '#6B7280' }
-  }
-  if (field.field_status === 'planted') {
-    return { key: 'newly_planted', label: 'Newly Planted', color: '#65A30D' }
-  }
-  if (field.field_status === 'growing') {
-    if (field.expected_harvest) {
-      const daysLeft = (new Date(field.expected_harvest) - new Date()) / DAYS_MS
-      if (daysLeft <= NEAR_HARVEST_DAYS) {
-        return { key: 'to_be_harvested', label: 'To Be Harvested', color: '#D97706' }
-      }
+// shortcut: assumes flat ground, a phone held upright in portrait at chest height and a ~65° vertical
+// field of view; add roll and per-device calibration if outlines drift on real phones.
+export function projectGroundPolygon(points, { position, heading, pitch, width, height }) {
+  const h = toRad(heading)
+  const p = toRad(pitch)
+  const camera = points.map((point) => {
+    const east = toRad(point.lng - position.lng) * Math.cos(toRad(position.lat)) * EARTH_RADIUS_M
+    const north = toRad(point.lat - position.lat) * EARTH_RADIUS_M
+    const ahead = north * Math.cos(h) + east * Math.sin(h)
+    return {
+      x: east * Math.cos(h) - north * Math.sin(h),
+      y: -ahead * Math.sin(p) - CAMERA_HEIGHT_M * Math.cos(p),
+      z: ahead * Math.cos(p) - CAMERA_HEIGHT_M * Math.sin(p),
     }
-    return { key: 'growth_status', label: 'Growth Status', color: '#16A34A' }
-  }
-  if (field.field_status === 'harvested') {
-    return { key: 'harvested', label: 'Harvested', color: '#1B5E20' }
-  }
-  return { key: 'unknown', label: 'Unspecified', color: '#9CA3AF' }
+  })
+  // Cut off whatever is behind the camera, which would otherwise project upside down.
+  const inFront = camera.flatMap((a, i) => {
+    const b = camera[(i + 1) % camera.length]
+    const kept = a.z >= NEAR_PLANE_M ? [a] : []
+    if ((a.z >= NEAR_PLANE_M) !== (b.z >= NEAR_PLANE_M)) {
+      const t = (NEAR_PLANE_M - a.z) / (b.z - a.z)
+      kept.push({ x: a.x + t * (b.x - a.x), y: a.y + t * (b.y - a.y), z: NEAR_PLANE_M })
+    }
+    return kept
+  })
+  const focal = height / 2 / Math.tan(toRad(VERTICAL_FOV_DEG / 2))
+  return inFront.map((c) => [width / 2 + (focal * c.x) / c.z, height / 2 - (focal * c.y) / c.z])
+}
+
+/** AR overlay categories from the capstone proposal, plus harvested and unknown. */
+export const AR_CATEGORIES = {
+  land_condition: { label: 'Land Condition', color: '#6B7280' },
+  newly_planted: { label: 'Newly Planted', color: '#65A30D' },
+  growth_status: { label: 'Growth Status', color: '#16A34A' },
+  ready_for_harvest: { label: 'Ready for Harvest', color: '#D97706' },
+  harvested: { label: 'Harvested', color: '#1B5E20' },
+  unknown: { label: 'Unspecified', color: '#9CA3AF' },
+}
+
+const CATEGORY_BY_STATUS = { fallow: 'land_condition', land_prep: 'land_condition', planted: 'newly_planted', growing: 'growth_status', harvested: 'harvested' }
+
+export function getFieldARCategory(field) {
+  const key = isReadyToHarvest(field) ? 'ready_for_harvest' : CATEGORY_BY_STATUS[field.field_status] ?? 'unknown'
+  return { key, ...AR_CATEGORIES[key] }
+}
+
+/** "in 9 days", "today" or "3 days overdue" for a YYYY-MM-DD harvest date, by local calendar day. */
+export function harvestCountdown(date) {
+  const days = Math.round((new Date(`${date}T00:00`) - new Date().setHours(0, 0, 0, 0)) / DAYS_MS)
+  if (days === 0) return 'today'
+  const span = `${Math.abs(days)} ${Math.abs(days) === 1 ? 'day' : 'days'}`
+  return days > 0 ? `in ${span}` : `${span} overdue`
 }
 
 /** A planted or growing field whose expected harvest is due within two weeks (or overdue). */

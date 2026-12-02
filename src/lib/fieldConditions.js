@@ -5,8 +5,8 @@ export const CONDITIONS = [
   ['drought_stressed', 'Drought stressed', '#b45309'],
 ]
 
-// Latest reported condition per field, counted by condition.
-export function conditionCounts(reports) {
+// Map of field id to its most recently reported condition.
+export function latestConditions(reports) {
   const latest = new Map()
   for (const r of reports) {
     if (!r.field_condition) continue
@@ -14,6 +14,12 @@ export function conditionCounts(reports) {
     const seen = latest.get(r.field_id)
     if (!seen || at > seen.at) latest.set(r.field_id, { at, condition: r.field_condition })
   }
+  return latest
+}
+
+// Latest reported condition per field, counted by condition.
+export function conditionCounts(reports) {
+  const latest = latestConditions(reports)
   return CONDITIONS.map(([value, label, color]) => ({
     label,
     color,

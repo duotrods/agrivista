@@ -21,6 +21,17 @@ export async function listReportsForFarmer() {
   return data
 }
 
+// Condition columns only, for the AR overlay. Row level security limits which fields come back.
+// shortcut: Supabase returns at most 1000 rows, so very old conditions drop off; use a database view if reports exceed that.
+export async function listReportConditions() {
+  const { data, error } = await supabase
+    .from('field_reports')
+    .select('field_id, field_condition, report_date, created_at')
+    .order('created_at', { ascending: false })
+  if (error) throw error
+  return data
+}
+
 async function uploadReportPhoto(fieldId, file) {
   const ext = file.name.split('.').pop()
   // The storage policy only allows uploads under the field's own folder (<fieldId>/...).

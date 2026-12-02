@@ -13,24 +13,29 @@ function readHeading(event) {
 }
 
 /**
- * Tracks the device's compass heading (0-360, 0 = north).
+ * Tracks the device's compass heading (0-360, 0 = north) and the camera pitch (0 = level,
+ * negative = pointing at the ground, assuming portrait).
  * On iOS 13+, orientation access requires an explicit user-gesture permission
  * request, so `needsPermission` + `requestPermission` are exposed for that.
  */
 export function useDeviceHeading() {
   const [heading, setHeading] = useState(null)
+  const [pitch, setPitch] = useState(null)
   const [error, setError] = useState(null)
   const [needsPermission, setNeedsPermission] = useState(false)
-  const listeningRef = useRef(false)
+  const detachRef = useRef(null)
 
   const attachListener = useCallback(() => {
-    if (listeningRef.current) return
+    if (detachRef.current) return
     const eventName = 'ondeviceorientationabsolute' in window ? 'deviceorientationabsolute' : 'deviceorientation'
-    window.addEventListener(eventName, (event) => {
+    const onOrientation = (event) => {
       const h = readHeading(event)
       if (h !== null) setHeading(h)
-    })
-    listeningRef.current = true
+      // beta is 0 with the phone flat (camera facing down) and 90 held upright.
+      if (typeof event.beta === 'number') setPitch(event.beta - 90)
+    }
+    window.addEventListener(eventName, onOrientation)
+    detachRef.current = () => window.removeEventListener(eventName, onOrientation)
   }, [])
 
   const requestPermission = useCallback(async () => {
@@ -38,6 +43,8 @@ export function useDeviceHeading() {
       if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
         const result = await DeviceOrientationEvent.requestPermission()
         if (result !== 'granted') {
+          // Dismiss the prompt anyway: GPS still gives information about the field underfoot.
+          setNeedsPermission(false)
           setError('Compass access was denied.')
           return
         }
@@ -61,5 +68,10 @@ export function useDeviceHeading() {
     }
   }, [attachListener])
 
-  return { heading, error, needsPermission, requestPermission }
+  useEffect(() => () => {
+    detachRef.current?.()
+    detachRef.current = null
+  }, [])
+
+  return { heading, pitch, error, needsPermission, requestPermission }
 }
