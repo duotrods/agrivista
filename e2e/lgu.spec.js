@@ -125,6 +125,12 @@ test.describe('LGU staff', () => {
   test('validating a monitoring report marks it reviewed and notifies the farmer', async ({ page }) => {
     await page.goto('/lgu/reports')
     await page.getByRole('button', { name: 'Validate' }).click()
+    const dialog = page.getByRole('dialog', { name: 'Validate this report?' })
+    await dialog.getByRole('button', { name: 'Cancel' }).click()
+    await expect(dialog).toHaveCount(0)
+    expect(backend.writes.filter((w) => w.table === 'field_reports')).toHaveLength(0)
+    await page.getByRole('button', { name: 'Validate' }).click()
+    await dialog.getByRole('button', { name: 'Validate' }).click()
     await expect.poll(() => backend.writes.find((w) => w.method === 'PATCH' && w.table === 'field_reports')?.body.status).toBe('reviewed')
     await expect.poll(() => backend.writes.find((w) => w.table === 'notifications' && w.body.title === 'Report validated')?.body.user_id).toBe(IDS.farmer)
     await expect(page.getByRole('button', { name: 'Validate' })).toHaveCount(0)
@@ -143,11 +149,26 @@ test.describe('LGU staff', () => {
     }
     await expect(popup.getByAltText('Report photo')).toBeVisible()
     await popup.getByRole('button', { name: 'Validate' }).click()
+    const confirm = page.getByRole('dialog', { name: 'Validate this report?' })
+    // Escape closes only the confirmation, not the report popup behind it.
+    await page.keyboard.press('Escape')
+    await expect(confirm).toHaveCount(0)
+    await expect(popup).toBeVisible()
+    await popup.getByRole('button', { name: 'Validate' }).click()
+    await confirm.getByRole('button', { name: 'Validate' }).click()
     await expect(popup.getByText(/^Validated by Liza LGU on /)).toBeVisible()
     await expect(popup.getByRole('button', { name: 'Validate' })).toHaveCount(0)
     await page.keyboard.press('Escape')
     await expect(popup).toHaveCount(0)
     await expect(page).toHaveURL(/\/lgu\/reports$/)
+  })
+
+  test('validating from a field page also asks first', async ({ page }) => {
+    await page.goto(`/lgu/fields/${IDS.fieldApproved}`)
+    await page.getByRole('button', { name: 'Validate' }).click()
+    await page.getByRole('dialog', { name: 'Validate this report?' }).getByRole('button', { name: 'Validate' }).click()
+    await expect.poll(() => backend.writes.find((w) => w.method === 'PATCH' && w.table === 'field_reports')?.body.status).toBe('reviewed')
+    await expect(page.getByRole('button', { name: 'Validate' })).toHaveCount(0)
   })
 
   test('Rice Fields switches between list, grid and table and remembers the choice', async ({ page }) => {

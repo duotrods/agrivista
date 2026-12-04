@@ -7,9 +7,14 @@ export function ConfirmDialog({ open, title, message, confirmLabel = 'Confirm', 
   useEffect(() => {
     if (!open) return
     cancelRef.current?.focus()
-    const onKey = (e) => { if (e.key === 'Escape' && !busy) onCancel() }
-    document.addEventListener('keydown', onKey)
-    return () => document.removeEventListener('keydown', onKey)
+    // Capture phase, so Escape closes only this dialog and not a drawer or popup underneath it.
+    const onKey = (e) => {
+      if (e.key !== 'Escape') return
+      e.stopPropagation()
+      if (!busy) onCancel()
+    }
+    document.addEventListener('keydown', onKey, true)
+    return () => document.removeEventListener('keydown', onKey, true)
   }, [open, busy, onCancel])
 
   if (!open) return null

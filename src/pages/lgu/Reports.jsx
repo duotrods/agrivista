@@ -2,6 +2,7 @@ import { PageHeader } from '../../components/layout/PageHeader'
 import { useEffect, useState } from 'react'
 import { ReportDetails } from '../../components/fields/ReportDetails'
 import { ReportPopup } from '../../components/fields/ReportPopup'
+import { ValidateReportDialog } from '../../components/fields/ValidateReportDialog'
 import { useAuth } from '../../hooks/useAuth'
 import { listAllReports, markReportReviewed } from '../../services/reportService'
 
@@ -11,6 +12,7 @@ export function Reports() {
   const [error, setError] = useState(null)
   const [openId, setOpenId] = useState(null)
   const [validating, setValidating] = useState(false)
+  const [confirmId, setConfirmId] = useState(null)
   const selected = reports.find((r) => r.id === openId)
 
   useEffect(() => {
@@ -29,6 +31,11 @@ export function Reports() {
     } finally {
       setValidating(false)
     }
+  }
+
+  async function handleConfirm() {
+    await handleReview(confirmId)
+    setConfirmId(null)
   }
 
   return (
@@ -53,13 +60,14 @@ export function Reports() {
               </div>
               <div className="mt-2"><ReportDetails report={r} /></div>
               {r.status !== 'reviewed' && (
-                <div className="mt-3"><button type="button" onClick={() => handleReview(r.id)} disabled={validating} className="row-btn is-edit relative z-10">Validate</button></div>
+                <div className="mt-3"><button type="button" onClick={() => setConfirmId(r.id)} disabled={validating} className="row-btn is-edit relative z-10">Validate</button></div>
               )}
             </li>
           ))}
         </ul>
       </section>
-      {selected && <ReportPopup report={selected} error={error} validating={validating} onValidate={() => handleReview(selected.id)} onClose={() => setOpenId(null)} />}
+      {selected && <ReportPopup report={selected} error={error} validating={validating} onValidate={() => setConfirmId(selected.id)} onClose={() => setOpenId(null)} />}
+      <ValidateReportDialog report={reports.find((r) => r.id === confirmId)} busy={validating} onConfirm={handleConfirm} onCancel={() => setConfirmId(null)} />
     </div>
   )
 }
