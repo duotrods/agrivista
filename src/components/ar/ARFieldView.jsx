@@ -160,7 +160,7 @@ export function ARFieldView({ fields, linkBase = '/fields', onClose }) {
   }
 
   return (
-    <div className="fixed inset-0 z-[2000] bg-black" role="dialog" aria-modal="true" aria-label="Augmented reality field view">
+    <div className="ar-view fixed inset-0 z-[2000] bg-black" role="dialog" aria-modal="true" aria-label="Augmented reality field view">
       <video ref={videoRef} autoPlay playsInline muted className="h-full w-full object-cover" />
 
       {needsPermission && (
@@ -252,7 +252,7 @@ export function ARFieldView({ fields, linkBase = '/fields', onClose }) {
       ))}
 
       {selected && !needsPermission && (
-        <section aria-label="Field information" className="absolute inset-x-3 bottom-3 z-[15] mx-auto max-h-[55%] max-w-md overflow-y-auto rounded-xl bg-black/75 p-4 text-white">
+        <section aria-label="Field information" className="absolute inset-x-3 bottom-3 z-[15] mx-auto max-h-[55%] max-w-md overflow-y-auto rounded-xl bg-black/80 p-4 text-white backdrop-blur-sm">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
               <h2 className="truncate text-base font-semibold">{selected.field.field_name}</h2>

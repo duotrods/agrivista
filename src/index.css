@@ -272,6 +272,8 @@ html[data-theme=dark] {
   --color-green-700: #3d8f68;
   --color-green-800: #a9dfbf;
 }
+/* The AR camera view looks the same in every theme, so it keeps the day-theme colours. */
+.ar-view { --color-white: #fff; --color-gray-600: #526158; --color-gray-900: #101828; --color-green-700: #265c45; }
 html[data-theme=dark] :root, html[data-theme=dark] body { color: #e3ece6; background: #0f1612; }
 html[data-theme=dark] { color: #e3ece6; background: #0f1612; }
 html[data-theme=dark] input:not([type=radio]):not([type=checkbox]):not([type=file]), html[data-theme=dark] select, html[data-theme=dark] textarea { background: #121a15; border-color: #2f4036; color: #e3ece6; }
