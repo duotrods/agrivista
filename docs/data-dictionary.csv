@@ -62,9 +62,10 @@ field_reports,field_condition,text,,Yes,—,"Condition of the field. Allowed: he
 field_reports,summary,text,,No,—,The farmer's observation.
 field_reports,harvest_info,text,,Yes,—,Optional harvest information.
 field_reports,photo_url,text,,Yes,—,"Optional photo, stored in Supabase Storage."
-field_reports,status,text,,No,'submitted',"Allowed: submitted, reviewed (validated by the LGU)."
-field_reports,reviewed_by,uuid,FK,Yes,—,LGU staff member who validated it. References profiles(id); cleared if that user is deleted.
-field_reports,reviewed_at,timestamptz,,Yes,—,When it was validated.
+field_reports,status,text,,No,'submitted',"Allowed: submitted, reviewed (validated by the LGU), rejected (needs a review_note)."
+field_reports,review_note,text,,Yes,—,Reason the LGU gave when rejecting the report.
+field_reports,reviewed_by,uuid,FK,Yes,—,LGU staff member who validated or rejected it. References profiles(id); cleared if that user is deleted.
+field_reports,reviewed_at,timestamptz,,Yes,—,When it was validated or rejected.
 field_reports,created_at,timestamptz,,No,now(),When it was submitted.
 crop_cycles,id,uuid,PK,No,gen_random_uuid(),Unique cycle id.
 crop_cycles,field_id,uuid,FK,No,—,Field being planted. References rice_fields(id); deleted with the field.

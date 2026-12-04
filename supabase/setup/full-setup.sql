@@ -3,7 +3,7 @@
 --
 -- Run it once in the Supabase SQL Editor. It is not meant to be re-run on a project that
 -- already has the tables (some policies are created without a "drop if exists").
--- Includes 26 migrations: 0001_phase0_schema.sql to 0026_table_grants.sql.
+-- Includes 27 migrations: 0001_phase0_schema.sql to 0027_report_rejection.sql.
 
 -- ============================================================
 -- 0001_phase0_schema.sql
@@ -1451,3 +1451,33 @@ where key in ('max_upload_mb', 'map_default_center');
 grant usage on schema public to anon, authenticated;
 grant select, insert, update, delete on all tables in schema public to authenticated;
 grant execute on function public.is_lgu_staff(), public.is_admin() to authenticated;
+
+-- ============================================================
+-- 0027_report_rejection.sql
+-- ============================================================
+-- LGU staff can reject a monitoring report. A rejection needs a reason, which the farmer sees.
+
+alter table public.field_reports add column if not exists review_note text;
+
+-- The original status check was created inline, so find it by what it allows instead of its name.
+do $$
+declare
+  old_check text;
+begin
+  for old_check in
+    select conname from pg_constraint
+    where conrelid = 'public.field_reports'::regclass
+      and contype = 'c'
+      and pg_get_constraintdef(oid) like '%''submitted''%'
+  loop
+    execute format('alter table public.field_reports drop constraint %I', old_check);
+  end loop;
+end $$;
+
+alter table public.field_reports
+  add constraint field_reports_status_check check (status in ('submitted', 'reviewed', 'rejected'));
+
+alter table public.field_reports drop constraint if exists field_reports_rejection_note;
+alter table public.field_reports
+  add constraint field_reports_rejection_note
+  check (status <> 'rejected' or nullif(btrim(review_note), '') is not null);

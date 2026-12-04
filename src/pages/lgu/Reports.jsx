@@ -2,9 +2,10 @@ import { PageHeader } from '../../components/layout/PageHeader'
 import { useEffect, useState } from 'react'
 import { ReportDetails } from '../../components/fields/ReportDetails'
 import { ReportPopup } from '../../components/fields/ReportPopup'
-import { ValidateReportDialog } from '../../components/fields/ValidateReportDialog'
+import { ReviewReportDialog } from '../../components/fields/ReviewReportDialog'
+import { reportStatus } from '../../lib/reportStatus'
 import { useAuth } from '../../hooks/useAuth'
-import { listAllReports, markReportReviewed } from '../../services/reportService'
+import { listAllReports, reviewReport } from '../../services/reportService'
 
 export function Reports() {
   const { user, profile } = useAuth()
@@ -12,18 +13,18 @@ export function Reports() {
   const [error, setError] = useState(null)
   const [openId, setOpenId] = useState(null)
   const [validating, setValidating] = useState(false)
-  const [confirmId, setConfirmId] = useState(null)
+  const [confirm, setConfirm] = useState(null)
   const selected = reports.find((r) => r.id === openId)
 
   useEffect(() => {
     listAllReports().then(setReports).catch((err) => setError(err.message))
   }, [])
 
-  async function handleReview(reportId) {
+  async function handleReview(reportId, status, note) {
     setValidating(true)
     setError(null)
     try {
-      const updated = await markReportReviewed(reportId, user.id)
+      const updated = await reviewReport(reportId, user.id, { status, note })
       const reviewer = { full_name: profile?.full_name }
       setReports((prev) => prev.map((r) => (r.id === updated.id ? { ...r, ...updated, reviewer } : r)))
     } catch (err) {
@@ -33,9 +34,9 @@ export function Reports() {
     }
   }
 
-  async function handleConfirm() {
-    await handleReview(confirmId)
-    setConfirmId(null)
+  async function handleConfirm(note) {
+    await handleReview(confirm.id, confirm.action === 'reject' ? 'rejected' : 'reviewed', note)
+    setConfirm(null)
   }
 
   return (
@@ -56,18 +57,21 @@ export function Reports() {
                     {r.submitter?.full_name ?? 'Unknown farmer'} · {r.field?.purok ?? '—'} · {new Date(r.report_date ?? r.created_at).toLocaleDateString()}
                   </p>
                 </div>
-                <span className={`stat-pill shrink-0 ${r.status === 'reviewed' ? 'tone-green' : 'tone-amber'}`}>{r.status === 'reviewed' ? 'validated' : 'submitted'}</span>
+                <span className={`stat-pill shrink-0 ${reportStatus(r).tone}`}>{reportStatus(r).label}</span>
               </div>
               <div className="mt-2"><ReportDetails report={r} /></div>
-              {r.status !== 'reviewed' && (
-                <div className="mt-3"><button type="button" onClick={() => setConfirmId(r.id)} disabled={validating} className="row-btn is-edit relative z-10">Validate</button></div>
+              {r.status === 'submitted' && (
+                <div className="mt-3 flex gap-2">
+                  <button type="button" onClick={() => setConfirm({ id: r.id, action: 'validate' })} disabled={validating} className="row-btn is-edit relative z-10">Validate</button>
+                  <button type="button" onClick={() => setConfirm({ id: r.id, action: 'reject' })} disabled={validating} className="row-btn is-danger relative z-10">Reject</button>
+                </div>
               )}
             </li>
           ))}
         </ul>
       </section>
-      {selected && <ReportPopup report={selected} error={error} validating={validating} onValidate={() => setConfirmId(selected.id)} onClose={() => setOpenId(null)} />}
-      <ValidateReportDialog report={reports.find((r) => r.id === confirmId)} busy={validating} onConfirm={handleConfirm} onCancel={() => setConfirmId(null)} />
+      {selected && <ReportPopup report={selected} error={error} validating={validating} onValidate={() => setConfirm({ id: selected.id, action: 'validate' })} onReject={() => setConfirm({ id: selected.id, action: 'reject' })} onClose={() => setOpenId(null)} />}
+      <ReviewReportDialog review={confirm && { report: reports.find((r) => r.id === confirm.id), action: confirm.action }} busy={validating} onConfirm={handleConfirm} onCancel={() => setConfirm(null)} />
     </div>
   )
 }

@@ -97,7 +97,8 @@ export function AgriculturalReports() {
       { title: 'Monitoring reports', head: ['Status', 'Reports'], rows: [
         ['Submitted', reports.length],
         ['Reviewed', reports.filter((r) => r.status === 'reviewed').length],
-        ['Awaiting review', reports.filter((r) => r.status !== 'reviewed').length],
+        ['Awaiting review', reports.filter((r) => r.status === 'submitted').length],
+        ['Rejected', reports.filter((r) => r.status === 'rejected').length],
       ] },
       { title: 'Harvest projections', head: ['Expected month', 'Fields', 'Hectares'], rows: [...projections.entries()].sort().map(([key, v]) => [key, v.count, v.area.toFixed(2)]) },
     ]

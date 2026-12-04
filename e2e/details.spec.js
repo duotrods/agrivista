@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { IDS } from './support/data.js'
+import { IDS, seed } from './support/data.js'
 import { mockSupabase } from './support/mockSupabase.js'
 
 test.describe('details found in the visual sweep', () => {
@@ -21,6 +21,16 @@ test.describe('details found in the visual sweep', () => {
     await page.getByLabel('Confirm new password').fill('different1')
     await page.getByRole('button', { name: 'Update password' }).click()
     await expect(page.getByText('Passwords do not match.')).toBeVisible()
+  })
+
+  test('a farmer sees that a report was rejected and why', async ({ page }) => {
+    const data = seed()
+    Object.assign(data.field_reports[0], { status: 'rejected', review_note: 'Photo is of another field' })
+    await mockSupabase(page, { as: 'farmer', overrides: data })
+    await page.goto('/monitoring')
+    const report = page.locator('.dash-list > li', { hasText: 'Palayan sa Taas' })
+    await expect(report.getByText('rejected', { exact: true })).toBeVisible()
+    await expect(report.getByText('Rejected: Photo is of another field')).toBeVisible()
   })
 
   test('an empty photo section says so', async ({ page }) => {

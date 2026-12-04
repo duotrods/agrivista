@@ -1,31 +1,32 @@
 import { useEffect, useState } from 'react'
 import { useAuth } from '../../hooks/useAuth'
 import { ReportDetails } from './ReportDetails'
-import { ValidateReportDialog } from './ValidateReportDialog'
-import { listReportsForField, markReportReviewed } from '../../services/reportService'
+import { ReviewReportDialog } from './ReviewReportDialog'
+import { reportStatus } from '../../lib/reportStatus'
+import { listReportsForField, reviewReport } from '../../services/reportService'
 
 export function FieldReportsLGU({ fieldId }) {
   const { user } = useAuth()
   const [reports, setReports] = useState([])
   const [error, setError] = useState(null)
-  const [confirmId, setConfirmId] = useState(null)
+  const [confirm, setConfirm] = useState(null)
   const [validating, setValidating] = useState(false)
 
   useEffect(() => {
     listReportsForField(fieldId).then(setReports).catch((err) => setError(err.message))
   }, [fieldId])
 
-  async function handleReview(reportId) {
+  async function handleReview(reportId, status, note) {
     setValidating(true)
     setError(null)
     try {
-      const updated = await markReportReviewed(reportId, user.id)
+      const updated = await reviewReport(reportId, user.id, { status, note })
       setReports((prev) => prev.map((r) => (r.id === updated.id ? updated : r)))
     } catch (err) {
       setError(err.message)
     } finally {
       setValidating(false)
-      setConfirmId(null)
+      setConfirm(null)
     }
   }
 
@@ -42,24 +43,19 @@ export function FieldReportsLGU({ fieldId }) {
             <div className="mt-1 flex items-center justify-between">
               <p className="text-xs text-gray-500">
                 {new Date(r.report_date ?? r.created_at).toLocaleDateString()} ·{' '}
-                <span className={r.status === 'reviewed' ? 'text-green-700' : 'text-amber-700'}>
-                  {r.status}
-                </span>
+                <span className={`rounded px-1.5 py-0.5 ${reportStatus(r).tone}`}>{reportStatus(r).label}</span>
               </p>
-              {r.status !== 'reviewed' && (
-                <button
-                  type="button"
-                  onClick={() => setConfirmId(r.id)}
-                  className="rounded border px-2 py-0.5 text-xs hover:bg-white"
-                >
-                  Validate
-                </button>
+              {r.status === 'submitted' && (
+                <div className="flex gap-1.5">
+                  <button type="button" onClick={() => setConfirm({ id: r.id, action: 'validate' })} className="rounded border px-2 py-0.5 text-xs hover:bg-white">Validate</button>
+                  <button type="button" onClick={() => setConfirm({ id: r.id, action: 'reject' })} className="rounded border border-red-300 px-2 py-0.5 text-xs text-red-700 hover:bg-white">Reject</button>
+                </div>
               )}
             </div>
           </li>
         ))}
       </ul>
-      <ValidateReportDialog report={reports.find((r) => r.id === confirmId)} busy={validating} onConfirm={() => handleReview(confirmId)} onCancel={() => setConfirmId(null)} />
+      <ReviewReportDialog review={confirm && { report: reports.find((r) => r.id === confirm.id), action: confirm.action }} busy={validating} onConfirm={(note) => handleReview(confirm.id, confirm.action === 'reject' ? 'rejected' : 'reviewed', note)} onCancel={() => setConfirm(null)} />
     </div>
   )
 }

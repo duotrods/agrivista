@@ -125,9 +125,10 @@ Monitoring reports that farmers send to the LGU for review.
 | `summary` | text |  | No | — | The farmer's observation. |
 | `harvest_info` | text |  | Yes | — | Optional harvest information. |
 | `photo_url` | text |  | Yes | — | Optional photo, stored in Supabase Storage. |
-| `status` | text |  | No | `'submitted'` | Allowed: submitted, reviewed (validated by the LGU). |
-| `reviewed_by` | uuid | FK | Yes | — | LGU staff member who validated it. References profiles(id); cleared if that user is deleted. |
-| `reviewed_at` | timestamptz |  | Yes | — | When it was validated. |
+| `status` | text |  | No | `'submitted'` | Allowed: submitted, reviewed (validated by the LGU), rejected (needs a review_note). |
+| `review_note` | text |  | Yes | — | Reason the LGU gave when rejecting the report. |
+| `reviewed_by` | uuid | FK | Yes | — | LGU staff member who validated or rejected it. References profiles(id); cleared if that user is deleted. |
+| `reviewed_at` | timestamptz |  | Yes | — | When it was validated or rejected. |
 | `created_at` | timestamptz |  | No | `now()` | When it was submitted. |
 
 ## crop_cycles

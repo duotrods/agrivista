@@ -50,7 +50,7 @@ export function LGUDashboard() {
   const count = (status) => periodFields.filter((f) => f.field_status === status).length
   const approvedCount = periodFields.filter((f) => f.is_verified).length
   const readyCount = periodFields.filter(isReadyToHarvest).length
-  const awaitingCount = periodReports.filter((r) => r.status !== 'reviewed').length
+  const awaitingCount = periodReports.filter((r) => r.status === 'submitted').length
   const totalHectares = periodFields.reduce((sum, f) => sum + (f.area_hectares ?? 0), 0).toFixed(1)
   const pendingCount = periodFields.filter((f) => !f.is_verified && f.review_status === 'pending').length
 

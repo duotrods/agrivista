@@ -26,7 +26,7 @@ export async function listReportsForFarmer() {
 export async function listReportConditions() {
   const { data, error } = await supabase
     .from('field_reports')
-    .select('field_id, field_condition, report_date, created_at')
+    .select('field_id, field_condition, status, report_date, created_at')
     .order('created_at', { ascending: false })
   if (error) throw error
   return data
@@ -71,22 +71,27 @@ export async function listAllReports() {
   return data
 }
 
-export async function markReportReviewed(reportId, reviewedBy) {
+/** Validates (`status: 'reviewed'`) or rejects (`status: 'rejected'`, with a `note` for the farmer) a report. */
+export async function reviewReport(reportId, reviewedBy, { status, note }) {
+  const rejected = status === 'rejected'
   const { data, error } = await supabase
     .from('field_reports')
-    .update({ status: 'reviewed', reviewed_by: reviewedBy, reviewed_at: new Date().toISOString() })
+    .update({ status, reviewed_by: reviewedBy, reviewed_at: new Date().toISOString(), review_note: rejected ? note.trim() : null })
     .eq('id', reportId)
     .select('*, field:rice_fields(field_name)')
     .single()
   if (error) throw error
   const { field, ...report } = data
-  // Let the farmer know. A failed notification must not undo the validation.
+  // Let the farmer know. A failed notification must not undo the review.
   if (report.submitted_by) {
+    const name = field?.field_name ?? 'your field'
     createNotification({
       userId: report.submitted_by,
-      title: 'Report validated',
-      message: `Your monitoring report for "${field?.field_name ?? 'your field'}" was validated by LGU staff.`,
-      type: 'success',
+      title: rejected ? 'Report rejected' : 'Report validated',
+      message: rejected
+        ? `Your monitoring report for "${name}" was rejected by LGU staff: ${report.review_note}`
+        : `Your monitoring report for "${name}" was validated by LGU staff.`,
+      type: rejected ? 'warning' : 'success',
       link: '/monitoring',
     }).catch(() => {})
   }

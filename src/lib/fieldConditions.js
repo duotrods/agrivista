@@ -9,7 +9,8 @@ export const CONDITIONS = [
 export function latestConditions(reports) {
   const latest = new Map()
   for (const r of reports) {
-    if (!r.field_condition) continue
+    // A rejected report is not accepted data, so it must not drive the charts.
+    if (!r.field_condition || r.status === 'rejected') continue
     const at = new Date(r.report_date ?? r.created_at).getTime()
     const seen = latest.get(r.field_id)
     if (!seen || at > seen.at) latest.set(r.field_id, { at, condition: r.field_condition })

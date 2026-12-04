@@ -6,8 +6,11 @@ import { CONDITIONS } from '../../lib/fieldConditions'
 const date = (value) => new Date(value).toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' })
 
 // Everything known about one monitoring report, shown to LGU staff in a centred popup.
-export function ReportPopup({ report, error, validating, onValidate, onClose }) {
+export function ReportPopup({ report, error, validating, onValidate, onReject, onClose }) {
   const reviewed = report.status === 'reviewed'
+  const rejected = report.status === 'rejected'
+  const reviewer = report.reviewer?.full_name ? ` by ${report.reviewer.full_name}` : ''
+  const reviewedOn = report.reviewed_at ? ` on ${date(report.reviewed_at)}` : ''
   const [, condition, conditionColor] = CONDITIONS.find(([value]) => value === report.field_condition) ?? []
   const facts = [
     ['user', 'Farmer', report.submitter?.full_name],
@@ -29,16 +32,16 @@ export function ReportPopup({ report, error, validating, onValidate, onClose }) 
       footer={
         <>
           <button type="button" autoFocus onClick={onClose} disabled={validating} className="btn-secondary">Close</button>
-          {!reviewed && <button type="button" onClick={onValidate} disabled={validating} className="btn-primary disabled:opacity-50">{validating ? 'Validating...' : 'Validate'}</button>}
+          {report.status === 'submitted' && <button type="button" onClick={onReject} disabled={validating} className="btn-secondary text-red-700">Reject</button>}
+          {report.status === 'submitted' && <button type="button" onClick={onValidate} disabled={validating} className="btn-primary disabled:opacity-50">{validating ? 'Validating...' : 'Validate'}</button>}
         </>
       }
     >
-      <p className={`report-status ${reviewed ? 'is-done' : ''}`}>
-        <ToolbarIcon name={reviewed ? 'check' : 'clock'} />
-        {reviewed
-          ? `Validated${report.reviewer?.full_name ? ` by ${report.reviewer.full_name}` : ''}${report.reviewed_at ? ` on ${date(report.reviewed_at)}` : ''}`
-          : 'Waiting for LGU validation'}
+      <p className={`report-status ${reviewed ? 'is-done' : ''} ${rejected ? 'is-rejected' : ''}`}>
+        <ToolbarIcon name={rejected ? 'reject' : reviewed ? 'check' : 'clock'} />
+        {rejected ? `Rejected${reviewer}${reviewedOn}` : reviewed ? `Validated${reviewer}${reviewedOn}` : 'Waiting for LGU validation'}
       </p>
+      {rejected && report.review_note && <p className="report-text mt-2"><strong>Reason:</strong> {report.review_note}</p>}
       <dl className="report-facts">
         {facts.map(([icon, name, value]) => (
           <div key={name}>

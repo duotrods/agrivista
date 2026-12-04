@@ -244,6 +244,20 @@ test('LGU approval controls Community visibility', async (t) => {
     assert.equal((await approve()).is_verified, true)
   })
 
+  await t.test('staff can reject a monitoring report, but only with a reason', async () => {
+    await db.exec('reset role')
+    const report = (await db.query("select id from field_reports where summary = 'Looks good'")).rows[0].id
+    await asUser(staff)
+    await assert.rejects(db.query("update field_reports set status = 'rejected' where id = $1", [report]), /field_reports_rejection_note/)
+    await assert.rejects(db.query("update field_reports set status = 'rejected', review_note = '   ' where id = $1", [report]), /field_reports_rejection_note/)
+    await assert.rejects(db.query("update field_reports set status = 'maybe' where id = $1", [report]), /field_reports_status_check/)
+    const { rows } = await db.query("update field_reports set status = 'rejected', review_note = 'Wrong field' where id = $1 returning status, review_note", [report])
+    assert.deepEqual(rows[0], { status: 'rejected', review_note: 'Wrong field' })
+    // A farmer cannot review their own report.
+    await asUser(farmer)
+    assert.equal((await db.query("update field_reports set status = 'reviewed' where id = $1 returning id", [report])).rows.length, 0)
+  })
+
   await t.test('public map data is anonymised and limited to approved fields', async () => {
     await asUser(null, 'anon')
     const { rows } = await db.query('select * from get_public_fields()')

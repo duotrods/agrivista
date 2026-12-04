@@ -1,3 +1,4 @@
+import { reportStatus } from '../../lib/reportStatus'
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ToolbarIcon } from '../../components/dashboard/ToolbarIcon'
@@ -101,7 +102,7 @@ export function Monitoring() {
             <li key={r.id}>
               <div className="flex items-start justify-between gap-3">
                 <Link to={`/fields/${r.field_id}`} className="dash-list-title">{r.field?.field_name ?? 'Field'}</Link>
-                <span className={`shrink-0 rounded px-2 py-0.5 text-xs ${r.status === 'reviewed' ? 'bg-green-100 text-green-800' : 'bg-amber-100 text-amber-800'}`}>{r.status === 'reviewed' ? 'validated' : 'awaiting review'}</span>
+                <span className={`shrink-0 rounded px-2 py-0.5 text-xs ${reportStatus(r).tone}`}>{reportStatus(r).forFarmer}</span>
               </div>
               <p className="dash-list-meta">{new Date(r.report_date ?? r.created_at).toLocaleDateString()}</p>
               <ReportDetails report={r} />
