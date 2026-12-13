@@ -62,7 +62,7 @@ export function registrySection(fields, title) {
   return {
     title,
     registry: { areaColumn: 4, checkColumns: [5, 6] },
-    head: ['No.', 'Owner name', 'Maintainer', 'Purok', 'Area (ha)', 'Hybrid', 'Inbred', 'Field status', 'Crop variety', 'Date planted', 'Est. harvest', 'Review'],
+    head: ['No.', 'Owner name', 'Maintainer', 'Purok', 'Area (ha)', 'Hybrid', 'Inbred', 'Field status', 'Crop variety', 'Planting date', 'Est. harvest', 'Review'],
     rows: sorted.map((f, i) => [
       i + 1,
       f.owner_name ?? '',

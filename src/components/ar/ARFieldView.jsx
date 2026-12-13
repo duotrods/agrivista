@@ -8,6 +8,7 @@ import {
   calculatePolygonAreaHectares,
   harvestCountdown,
   isReadyToHarvest,
+  plantedLabel,
   projectGroundPolygon,
   statusBadge,
   varietyLabel,
@@ -188,7 +189,7 @@ export function ARFieldView({ fields, linkBase = '/fields', onClose }) {
             {[
               { dot: selected.badge.color, text: `Field status: ${selected.badge.label}` },
               { text: `Land condition: ${conditionOf(selected.field.id)}` },
-              selected.field.planting_date && { text: `Date planted: ${selected.field.planting_date}` },
+              selected.field.planting_date && { text: `${plantedLabel(selected.field.planting_date)}: ${selected.field.planting_date}` },
               selected.field.expected_harvest && (selected.ready
                 ? { dot: READY_BADGE.color, text: `Ready for harvest: est. ${selected.field.expected_harvest} (${harvestCountdown(selected.field.expected_harvest)})` }
                 : { text: `Estimated harvest: ${selected.field.expected_harvest}` }),
@@ -281,7 +282,7 @@ export function ARFieldView({ fields, linkBase = '/fields', onClose }) {
                 {[
                   ['Field status', <Badge key="status" badge={selected.badge} />],
                   ['Land condition', conditionOf(selected.field.id)],
-                  ['Date planted', selected.field.planting_date],
+                  [plantedLabel(selected.field.planting_date), selected.field.planting_date],
                   ['Estimated harvest', selected.field.expected_harvest && [
                     selected.field.expected_harvest,
                     ['planted', 'growing'].includes(selected.field.field_status) && `(${harvestCountdown(selected.field.expected_harvest)})`,

@@ -9,7 +9,7 @@ import { MapView } from '../../components/maps/MapView'
 import { MediaGallery } from '../../components/media/MediaGallery'
 import { useAuth } from '../../hooks/useAuth'
 import { FIELD_STATUS_LABELS, SEED_TYPES } from '../../lib/constants'
-import { reconcileDates, varietyLabel } from '../../lib/helpers'
+import { plantedLabel, reconcileDates, varietyLabel } from '../../lib/helpers'
 import {
   deleteField,
   getField,
@@ -181,7 +181,7 @@ export function FieldDetail() {
               ['Maintainer name', field.maintainer_name],
               ['Area (hectares)', field.area_hectares],
               ['Inbred / Hybrid', SEED_TYPES.find((t) => t.value === field.seed_type)?.label ?? field.seed_type],
-              ['Date planted', field.planting_date],
+              [plantedLabel(field.planting_date), field.planting_date],
               ['Estimated harvest', field.expected_harvest],
               ['Crop variety', varietyLabel(field)],
               ['Soil type', field.soil_type],

@@ -11,7 +11,7 @@ import { MediaGallery } from '../../components/media/MediaGallery'
 import { MediaUpload } from '../../components/media/MediaUpload'
 import { useAuth } from '../../hooks/useAuth'
 import { FIELD_STATUS_LABELS, SEED_TYPES } from '../../lib/constants'
-import { varietyLabel } from '../../lib/helpers'
+import { plantedLabel, varietyLabel } from '../../lib/helpers'
 import { listCyclesForField } from '../../services/cropService'
 import { REVIEW_OUTCOMES, approveField, getField, returnFieldFromReview } from '../../services/fieldService'
 import { listMediaForField } from '../../services/mediaService'
@@ -188,7 +188,7 @@ export function LGUFieldView() {
                 ['Maintainer name', field.maintainer_name],
                 ['Area (hectares)', field.area_hectares],
                 ['Purok', field.purok],
-                ['Date planted', field.planting_date],
+                [plantedLabel(field.planting_date), field.planting_date],
                 ['Estimated harvest', field.expected_harvest],
                 ['Inbred / Hybrid', SEED_TYPES.find((type) => type.value === field.seed_type)?.label],
                 ['Field status', FIELD_STATUS_LABELS[field.field_status] ?? field.field_status],

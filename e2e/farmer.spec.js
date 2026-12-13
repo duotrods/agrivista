@@ -86,20 +86,20 @@ test.describe('farmer', () => {
     await page.goto('/fields/new')
     const panel = page.getByRole('dialog', { name: 'Add a new field' })
     await pick(page, 'Field status', 'Planted')
-    await panel.getByLabel('Date planted').fill('2099-01-10')
+    await panel.getByLabel(/planted/).fill('2099-01-10')
     await expect(panel.getByRole('combobox', { name: 'Field status' })).toContainText('Land preparation')
-    await expect(panel.getByRole('status')).toContainText('Date planted is in the future')
+    await expect(panel.getByRole('status')).toContainText('Planting date is in the future')
 
     await pick(page, 'Field status', 'Planted')
     await expect(panel.getByRole('combobox', { name: 'Field status' })).toContainText('Land preparation')
 
     await panel.getByLabel('Estimated harvest').fill('2099-05-20')
-    await panel.getByLabel('Date planted').fill('2099-06-01')
+    await panel.getByLabel(/planted/).fill('2099-06-01')
     await expect(panel.getByLabel('Estimated harvest')).toHaveValue('')
     await expect(panel.getByRole('status')).toContainText('Estimated harvest was cleared')
 
     // A date that has already passed leaves the chosen status alone.
-    await panel.getByLabel('Date planted').fill('2020-01-10')
+    await panel.getByLabel(/planted/).fill('2020-01-10')
     await pick(page, 'Field status', 'Planted')
     await expect(panel.getByRole('combobox', { name: 'Field status' })).toContainText('Planted')
   })

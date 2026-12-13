@@ -129,6 +129,9 @@ export function isReadyToHarvest(field) {
 const LOCAL_DAY_MS = 60 * 1000
 
 /** Today as YYYY-MM-DD in the user's own time zone (toISOString would give the UTC day). */
+// A date still ahead reads "to be planted", not the past tense.
+export const plantedLabel = (date) => (date && date > localToday() ? 'Date to be planted' : 'Date planted')
+
 export const localToday = () => new Date(Date.now() - new Date().getTimezoneOffset() * LOCAL_DAY_MS).toISOString().slice(0, 10)
 
 /**
@@ -140,7 +143,7 @@ export function reconcileDates({ plantingDate, expectedHarvest, status }) {
   const notes = []
   if (plantingDate && plantingDate > localToday() && ['planted', 'growing', 'harvested'].includes(status)) {
     status = 'land_prep'
-    notes.push('Date planted is in the future, so field status is set to Land preparation.')
+    notes.push('Planting date is in the future, so field status is set to Land preparation.')
   }
   if (plantingDate && expectedHarvest && expectedHarvest < plantingDate) {
     expectedHarvest = ''

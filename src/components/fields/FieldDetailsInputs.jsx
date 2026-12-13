@@ -1,5 +1,6 @@
 import { Select } from '../common/Select'
 import { CROP_VARIETIES, IRRIGATION_TYPES, SEED_TYPES, SOIL_TYPES } from '../../lib/constants'
+import { plantedLabel } from '../../lib/helpers'
 
 const NOT_AVAILABLE = 'N/A'
 
@@ -66,7 +67,7 @@ export function FieldDetailsInputs({ details, onChange, requireSchedule = false,
         </Select>
       </div>
       <div className="form-field">
-        <label htmlFor="planting_date">Date planted{requireSchedule && <span className="text-red-600"> *</span>}</label>
+        <label htmlFor="planting_date">{plantedLabel(details.planting_date)}{requireSchedule && <span className="text-red-600"> *</span>}</label>
         <input
           id="planting_date"
           type="date"
