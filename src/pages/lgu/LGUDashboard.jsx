@@ -8,6 +8,7 @@ import { StatCard } from '../../components/dashboard/StatCard'
 import { FIELD_STATUSES, FIELD_STATUS_LABELS } from '../../lib/constants'
 import { isReadyToHarvest } from '../../lib/helpers'
 import { conditionCounts } from '../../lib/fieldConditions'
+import { breakdownSections, byPurok, harvestSection } from '../../lib/fieldStats'
 import { MONTHS, inPeriod as inPeriodOf, periodYears } from '../../lib/period'
 import { listFarmerProfiles } from '../../services/adminService'
 import { listAllFields } from '../../services/fieldService'
@@ -19,6 +20,12 @@ const lazyChart = (name) => lazy(() => import('../../components/dashboard/Dashbo
 const ConditionChart = lazyChart('ConditionChart')
 const PurokChart = lazyChart('PurokChart')
 const StatusDonut = lazyChart('StatusDonut')
+const SeedTypeChart = lazyChart('SeedTypeChart')
+const VarietyChart = lazyChart('VarietyChart')
+const AreaPurokChart = lazyChart('AreaPurokChart')
+const HarvestChart = lazyChart('HarvestChart')
+const IrrigationChart = lazyChart('IrrigationChart')
+const SoilChart = lazyChart('SoilChart')
 const chartFallback = <div className="dash-card dash-empty">Loading chart...</div>
 
 export function LGUDashboard() {
@@ -74,6 +81,9 @@ export function LGUDashboard() {
         ] },
         { title: 'Fields by purok', head: ['Purok', 'Fields'], rows: tallyBy('purok').sort(([a], [b]) => a.localeCompare(b)) },
         { title: 'Status distribution', head: ['Field status', 'Fields'], rows: FIELD_STATUSES.map((s) => [FIELD_STATUS_LABELS[s], count(s)]) },
+        { title: 'Area by purok', head: ['Purok', 'Fields', 'Hectares'], rows: byPurok(periodFields).map((d) => [d.name, d.value, d.hectares.toFixed(2)]) },
+        ...breakdownSections(periodFields),
+        harvestSection(periodFields),
         { title: 'Field conditions', note: 'Latest report per field', head: ['Condition', 'Fields'], rows: conditionCounts(periodReports).map((c) => [c.label, c.value]) },
         { title: 'Recent monitoring reports', head: ['Date', 'Field', 'Farmer', 'Field status', 'Condition', 'Observation'], rows: periodReports.slice(0, 10).map((r) => [
           new Date(r.report_date ?? r.created_at).toLocaleDateString(),
@@ -147,6 +157,15 @@ export function LGUDashboard() {
             ))}
           </ul>
         </section>
+      </div>
+
+      <div className="mt-4 grid gap-4 lg:grid-cols-2">
+        <Suspense fallback={chartFallback}><SeedTypeChart fields={periodFields} /></Suspense>
+        <Suspense fallback={chartFallback}><VarietyChart fields={periodFields} /></Suspense>
+        <Suspense fallback={chartFallback}><AreaPurokChart fields={periodFields} /></Suspense>
+        <Suspense fallback={chartFallback}><HarvestChart fields={periodFields} /></Suspense>
+        <Suspense fallback={chartFallback}><IrrigationChart fields={periodFields} /></Suspense>
+        <Suspense fallback={chartFallback}><SoilChart fields={periodFields} /></Suspense>
       </div>
     </div>
   )

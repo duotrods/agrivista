@@ -22,6 +22,7 @@ test.describe('LGU staff', () => {
   test('dashboard shows eight cards, this month by default, and a short reports list without photos', async ({ page }) => {
     await page.goto('/')
     await expect(page.locator('.stat-card')).toHaveCount(8)
+    for (const title of ['Hybrid vs Inbred', 'Crop variety', 'Area by purok', 'Harvest projections', 'Irrigation type', 'Soil type']) await expect(page.getByRole('heading', { name: title, exact: true })).toBeVisible()
     await expect(page.locator('.stat-card', { hasText: 'Total rice fields' }).locator('.stat-value')).toHaveText('02')
     await expect(page.locator('.stat-card', { hasText: 'Pending verification' }).locator('.stat-value')).toHaveText('01')
     await expect(page.getByRole('combobox', { name: 'Filter by year' })).toContainText(String(new Date().getFullYear()))
@@ -318,6 +319,9 @@ test.describe('LGU staff', () => {
     const csv = await downloadFrom(page, /CSV/)
     expect(csv.name).toMatch(/\.csv$/)
     expect(csv.bytes.toString()).toContain('Purok Malinawon')
+    // The download also lists every field, paper-registry style, and breaks fields down by seed type and variety.
+    const text = csv.bytes.toString()
+    for (const part of ['Field registry', 'No.,Owner name,Maintainer,Purok,Area (ha),Hybrid,Inbred', 'Seed type (Hybrid / Inbred)', 'Crop variety', 'Fe Farmer']) expect(text).toContain(part)
   })
 
   test('sidebar groups the pages and includes Settings', async ({ page }) => {

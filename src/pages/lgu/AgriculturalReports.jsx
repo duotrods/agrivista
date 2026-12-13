@@ -5,6 +5,7 @@ import { ToolbarIcon } from '../../components/dashboard/ToolbarIcon'
 import { ExportMenu } from '../../components/common/ExportMenu'
 import { Select } from '../../components/common/Select'
 import { FIELD_STATUSES, FIELD_STATUS_LABELS, HEALTH_STATUSES, PUROKS } from '../../lib/constants'
+import { breakdownSections, registrySection } from '../../lib/fieldStats'
 import { MONTHS, inPeriod as inPeriodOf, periodYears } from '../../lib/period'
 import { listAllObservations } from '../../services/cropService'
 import { listFarmerProfiles } from '../../services/adminService'
@@ -90,6 +91,7 @@ export function AgriculturalReports() {
     return [
       { title: 'Field status', head: ['Status', 'Fields'], rows: FIELD_STATUSES.map((s) => [FIELD_STATUS_LABELS[s], statusCounts.get(s) ?? 0]) },
       { title: 'Field distribution by purok', head: ['Purok', 'Fields', 'Hectares'], rows: purokRows },
+      ...breakdownSections(fields),
       { title: 'Field conditions', note: 'Latest observation', head: ['Condition', 'Fields'], rows: [
         ...HEALTH_STATUSES.map((h) => [label(h), healthCounts.get(h) ?? 0]),
         ['No observation yet', fields.length - latestHealth.size],
@@ -109,7 +111,8 @@ export function AgriculturalReports() {
       title: 'AgriVista — Agricultural Report',
       subtitle: `Period: ${periodText} · Generated ${new Date().toLocaleDateString()}`,
       filename: `agrivista-agricultural-report-${new Date().toISOString().slice(0, 10)}`,
-      sections: [{ title: 'Summary', head: ['Measure', 'Total'], rows: cards.map(([name, value]) => [name, value]) }, ...sections],
+      // The registry lists every field, so it only goes into the downloaded file, not onto this page.
+      sections: [{ title: 'Summary', head: ['Measure', 'Total'], rows: cards.map(([name, value]) => [name, value]) }, ...sections, registrySection(view.fields, `Field registry (${periodText})`)],
     }
   }
 
