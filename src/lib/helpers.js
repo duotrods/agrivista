@@ -1,4 +1,4 @@
-import { FIELD_STATUS_COLORS } from './constants'
+import { FIELD_STATUS_COLORS, FIELD_STATUS_LABELS } from './constants'
 
 const EARTH_RADIUS_M = 6371000
 
@@ -97,33 +97,20 @@ export function projectGroundPolygon(points, { position, heading, pitch, width, 
   return inFront.map((c) => [width / 2 + (focal * c.x) / c.z, height / 2 - (focal * c.y) / c.z])
 }
 
-/**
- * AR overlay categories from the capstone proposal. Colors match the field status colors on the map, so a field
- * looks the same everywhere. Land Condition covers fallow and land preparation, so it shows both colors.
- */
-export const AR_CATEGORIES = {
-  land_condition: { label: 'Land Condition', color: FIELD_STATUS_COLORS.fallow, also: FIELD_STATUS_COLORS.land_prep },
-  newly_planted: { label: 'Newly Planted', color: FIELD_STATUS_COLORS.planted },
-  growth_status: { label: 'Growth Status', color: FIELD_STATUS_COLORS.growing },
-  ready_for_harvest: { label: 'Ready for Harvest', color: '#7C3AED' },
-  harvested: { label: 'Harvested', color: FIELD_STATUS_COLORS.harvested },
-  unknown: { label: 'Unspecified', color: '#9CA3AF' },
-}
-
-const CATEGORY_BY_STATUS = { fallow: 'land_condition', land_prep: 'land_condition', planted: 'newly_planted', growing: 'growth_status', harvested: 'harvested' }
-
 // White text, or dark text on light colors such as yellow and orange.
 function inkFor(hex) {
   const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16))
   return r * 0.299 + g * 0.587 + b * 0.114 > 135 ? '#1f2937' : '#fff'
 }
 
-/** A field's AR category with its own color: its field status color, unless it is ready for harvest. */
-export function getFieldARCategory(field) {
-  const key = isReadyToHarvest(field) ? 'ready_for_harvest' : CATEGORY_BY_STATUS[field.field_status] ?? 'unknown'
-  const color = key === 'land_condition' ? FIELD_STATUS_COLORS[field.field_status] : AR_CATEGORIES[key].color
-  return { key, ...AR_CATEGORIES[key], color, ink: inkFor(color) }
+/** A field's status as a badge: its label and the same color as on the map, with readable text. */
+export function statusBadge(status) {
+  const color = FIELD_STATUS_COLORS[status] ?? '#6B7280'
+  return { label: FIELD_STATUS_LABELS[status] ?? 'No status', color, ink: inkFor(color) }
 }
+
+/** "Ready for harvest" is not a field status: it is worked out from the estimated harvest date. */
+export const READY_BADGE = { label: 'Ready for harvest', color: '#7C3AED', ink: '#fff' }
 
 /** "in 9 days", "today" or "3 days overdue" for a YYYY-MM-DD harvest date, by local calendar day. */
 export function harvestCountdown(date) {

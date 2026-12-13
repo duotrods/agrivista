@@ -1,17 +1,17 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
-  AR_CATEGORIES,
+  READY_BADGE,
   angleDifference,
   calculateBearing,
   calculateDistanceMeters,
   calculatePolygonAreaHectares,
-  getFieldARCategory,
   harvestCountdown,
+  isReadyToHarvest,
   projectGroundPolygon,
+  statusBadge,
   varietyLabel,
 } from '../../lib/helpers'
-import { FIELD_STATUS_LABELS } from '../../lib/constants'
 import { CONDITIONS, latestConditions } from '../../lib/fieldConditions'
 import { useDeviceHeading } from '../../hooks/useDeviceHeading'
 import { listReportConditions } from '../../services/reportService'
@@ -22,8 +22,15 @@ const MAX_DISTANCE_M = 3000
 const ON_SITE_M = 30
 // Farther than this a boundary is only a sliver on the horizon, so a marker reads better.
 const OUTLINE_MAX_M = 300
-// Always listed in the summary, even at zero; other categories appear only when present.
-const MAIN_CATEGORIES = ['land_condition', 'newly_planted', 'growth_status', 'ready_for_harvest']
+
+// A field status (or Ready for harvest) as a colored label.
+function Badge({ badge, large = false }) {
+  return (
+    <span className={`rounded font-medium ${large ? 'px-2 py-1 text-xs' : 'px-1.5 py-0.5 text-[0.625rem]'}`} style={{ backgroundColor: badge.color, color: badge.ink }}>
+      {badge.label}
+    </span>
+  )
+}
 
 function formatDistance(meters) {
   if (meters <= ON_SITE_M) return 'You are here'
@@ -106,7 +113,7 @@ export function ARFieldView({ fields, linkBase = '/fields', onClose }) {
           let diff = null
           if (distance <= ON_SITE_M) diff = 0
           else if (heading !== null) diff = angleDifference(heading, calculateBearing(position, target))
-          return { field, distance, diff, category: getFieldARCategory(field) }
+          return { field, distance, diff, badge: statusBadge(field.field_status), ready: isReadyToHarvest(field) }
         })
         .filter((f) => f.distance <= MAX_DISTANCE_M)
         .sort((a, b) => a.distance - b.distance)
@@ -176,21 +183,6 @@ export function ARFieldView({ fields, linkBase = '/fields', onClose }) {
         <button type="button" onClick={onClose} className="rounded-full bg-black/60 px-4 py-2 text-white">
           ✕ Close
         </button>
-        {position && (
-          <ul className="flex flex-wrap justify-end gap-1.5" aria-label="Fields within 3 km">
-            {Object.entries(AR_CATEGORIES).map(([key, { label, color, also }]) => {
-              const count = inRange.filter((f) => f.category.key === key).length
-              if (count === 0 && !MAIN_CATEGORIES.includes(key)) return null
-              return (
-                <li key={key} className="flex items-center gap-1.5 rounded-full bg-black/60 px-2.5 py-1 text-xs text-white">
-                  <span className="h-2 w-2 rounded-full" style={{ backgroundColor: color }} />
-                  {also && <span className="-ml-0.5 h-2 w-2 rounded-full" style={{ backgroundColor: also }} />}
-                  {label}: {count}
-                </li>
-              )
-            })}
-          </ul>
-        )}
         {(cameraError || geoError || headingError) && (
           <div role="alert" className="self-stretch rounded bg-red-600/90 p-3 text-sm text-white">
             {cameraError && <p>Camera: {cameraError}</p>}
@@ -206,8 +198,8 @@ export function ARFieldView({ fields, linkBase = '/fields', onClose }) {
 
       {outlines.length > 0 && !needsPermission && (
         <svg className="pointer-events-none absolute inset-0" width={width} height={height} aria-hidden="true">
-          {outlines.filter((o) => o.onScreen).map(({ field, corners, category }) => (
-            <polygon key={field.id} data-field={field.id} points={corners.map((c) => c.join(',')).join(' ')} fill={category.color} fillOpacity="0.25" stroke={category.color} strokeWidth="4" strokeLinejoin="round" />
+          {outlines.filter((o) => o.onScreen).map(({ field, corners, badge }) => (
+            <polygon key={field.id} data-field={field.id} points={corners.map((c) => c.join(',')).join(' ')} fill={badge.color} fillOpacity="0.25" stroke={badge.color} strokeWidth="4" strokeLinejoin="round" />
           ))}
         </svg>
       )}
@@ -235,7 +227,7 @@ export function ARFieldView({ fields, linkBase = '/fields', onClose }) {
         )
       })}
 
-      {markers.map(({ field, distance, diff, category }, i) => (
+      {markers.map(({ field, distance, diff, badge, ready }, i) => (
         <button
           key={field.id}
           type="button"
@@ -243,13 +235,13 @@ export function ARFieldView({ fields, linkBase = '/fields', onClose }) {
           aria-pressed={selected?.field.id === field.id}
           className="absolute flex max-w-[45%] -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-1 rounded-lg border-2 bg-black/70 px-3 py-2 text-white"
           // Nearby markers are staggered so fields in the same direction do not hide each other.
-          style={{ left: `${clamp(50 + (diff / HALF_FOV_DEG) * 50, 22, 78)}%`, top: `${markerTop + (i % 3) * 11}%`, zIndex: selected?.field.id === field.id ? 10 : 1, borderColor: category.color }}
+          style={{ left: `${clamp(50 + (diff / HALF_FOV_DEG) * 50, 22, 78)}%`, top: `${markerTop + (i % 3) * 11}%`, zIndex: selected?.field.id === field.id ? 10 : 1, borderColor: badge.color }}
         >
           <span className="max-w-full truncate text-sm font-medium">{field.field_name}</span>
-          <span className="rounded px-1.5 py-0.5 text-[0.625rem] font-medium" style={{ backgroundColor: category.color, color: category.ink }}>
-            {category.label}
-          </span>
-          <span className="text-xs text-white/80">{FIELD_STATUS_LABELS[field.field_status] ?? 'No status'} · {formatDistance(distance)}</span>
+          <Badge badge={badge} />
+          {ready && <Badge badge={READY_BADGE} />}
+          {ready && <span className="text-xs text-white/80">Est. {field.expected_harvest} ({harvestCountdown(field.expected_harvest)})</span>}
+          <span className="text-xs text-white/80">{formatDistance(distance)}</span>
         </button>
       ))}
 
@@ -258,23 +250,22 @@ export function ARFieldView({ fields, linkBase = '/fields', onClose }) {
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
               <h2 className="truncate text-base font-semibold">{selected.field.field_name}</h2>
-              <p className="text-xs text-white/70">{[selected.field.purok, formatDistance(selected.distance)].filter(Boolean).join(' · ')}</p>
+              <p className="text-xs text-white/70">{[formatDistance(selected.distance), selected.field.purok].filter(Boolean).join(' · ')}</p>
             </div>
-            <span className="shrink-0 rounded px-2 py-1 text-xs font-medium" style={{ backgroundColor: selected.category.color, color: selected.category.ink }}>
-              {selected.category.label}
-            </span>
+            <div className="flex shrink-0 flex-col items-end gap-1">
+              <Badge badge={selected.badge} large />
+              {selected.ready && <Badge badge={READY_BADGE} large />}
+            </div>
           </div>
-          <p className="mt-2 text-xs">
-            {FIELD_STATUS_LABELS[selected.field.field_status] ?? 'No status'} · Condition: {conditionOf(selected.field.id)}
-          </p>
+          <p className="mt-2 text-xs">Condition: {conditionOf(selected.field.id)}</p>
           {showDetails && (
             <>
               <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 text-xs">
                 {[
-                  ['Growth status', FIELD_STATUS_LABELS[selected.field.field_status]],
+                  ['Field status', <Badge key="status" badge={selected.badge} />],
                   ['Land condition', conditionOf(selected.field.id)],
                   ['Date planted', selected.field.planting_date],
-                  ['Expected harvest', selected.field.expected_harvest && [
+                  ['Estimated harvest', selected.field.expected_harvest && [
                     selected.field.expected_harvest,
                     ['planted', 'growing'].includes(selected.field.field_status) && `(${harvestCountdown(selected.field.expected_harvest)})`,
                   ].filter(Boolean).join(' ')],

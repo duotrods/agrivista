@@ -35,7 +35,7 @@ function arData() {
 // Phone upright, tipped slightly towards the ground (beta 80).
 const face = (page, heading) => page.evaluate((h) => window.dispatchEvent(new DeviceOrientationEvent('deviceorientationabsolute', { alpha: (360 - h) % 360, beta: 80, absolute: true })), heading)
 
-test('AR shows land condition, newly planted, growth status and harvest-ready fields', async ({ page }) => {
+test('AR shows each field with its own status badge, and the estimate for harvest-ready fields', async ({ page }) => {
   await mockSupabase(page, { as: 'farmer', overrides: arData() })
   await page.goto('/')
   await page.getByRole('button', { name: /AR/ }).click()
@@ -48,14 +48,16 @@ test('AR shows land condition, newly planted, growth status and harvest-ready fi
   // Standing on a field shows its information even before the compass answers.
   await expect(info.getByRole('heading', { name: 'Here Field' })).toBeVisible()
   await info.getByRole('button', { name: 'Show details' }).click()
-  for (const text of ['Ready for Harvest', 'Growing', 'Healthy', 'clay', 'You are here']) {
+  for (const text of ['Ready for harvest', 'Growing', 'Healthy', 'clay', 'You are here']) {
     await expect(info.getByText(text).first()).toBeVisible()
   }
   await expect(info.getByText(/\(in 5 days\)/)).toBeVisible()
-  const summary = ar.getByRole('list', { name: 'Fields within 3 km' })
-  for (const text of ['Land Condition: 1', 'Newly Planted: 2', 'Growth Status: 1', 'Ready for Harvest: 1']) {
-    await expect(summary.getByText(text)).toBeVisible()
-  }
+  // The status badge uses the status colour (Growing = blue); Ready for harvest has its own.
+  await expect(info.getByText('Growing', { exact: true }).first()).toHaveCSS('background-color', 'rgb(37, 99, 235)')
+  await expect(info.getByText('Ready for harvest', { exact: true })).toHaveCSS('background-color', 'rgb(124, 58, 237)')
+  // Each field shows only its own information: no counts of nearby fields.
+  await expect(ar.getByRole('list', { name: 'Fields within 3 km' })).toHaveCount(0)
+  await expect(info.getByText('Field status', { exact: true })).toBeVisible()
   expect(await ar.locator('video').evaluate((v) => v.srcObject?.active)).toBe(true)
 
   // Facing north brings up the others; the field 55 km away stays out.
@@ -69,14 +71,14 @@ test('AR shows land condition, newly planted, growth status and harvest-ready fi
   await expect(outline).toHaveCount(1)
   const label = ar.getByRole('button', { name: /0\.14 hectares/ })
   await expect(label).toBeInViewport({ ratio: 1 })
-  await expect(ar.getByRole('button', { name: /Boundary Field.*Newly Planted/ })).toHaveCount(0)
+  await expect(ar.getByRole('button', { name: /Boundary Field.*Planted/ })).toHaveCount(0)
   const shape = await outline.boundingBox()
   const card = await info.boundingBox()
   expect(shape.x).toBeGreaterThan(0)
   expect(shape.x + shape.width).toBeLessThan(390)
   expect(shape.y).toBeGreaterThan(300) // below the horizon, which sits near y = 305 at this tilt
   expect(shape.y + shape.height, 'the compact card must not cover the outline').toBeLessThan(card.y)
-  // The outline takes the colour of the field's field status (Newly Planted = planted yellow).
+  // The outline takes the colour of the field's field status (Planted = yellow).
   await expect(outline).toHaveAttribute('stroke', '#FACC15')
   await page.screenshot({ path: process.env.AR_SHOT || 'e2e/.results/ar-outline.png' })
   await label.click()
@@ -122,5 +124,5 @@ test('AR text stays white in the night theme', async ({ page }) => {
   expect(await color(info.getByRole('heading', { name: 'Here Field' }))).toBe('rgb(255, 255, 255)')
   expect(await color(info.getByText('Soil type'))).not.toBe('rgb(24, 33, 28)')
   expect(await color(info.getByRole('button', { name: 'Open field' }))).toBe('rgb(255, 255, 255)')
-  expect(await color(ar.getByText('Land Condition: 1'))).toBe('rgb(255, 255, 255)')
+  expect(await color(info.getByText('Land condition'))).not.toBe('rgb(24, 33, 28)')
 })
