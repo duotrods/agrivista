@@ -319,6 +319,21 @@ test('LGU approval controls Community visibility', async (t) => {
     await db.query('delete from rice_fields where id = $1', [unpinned.id])
   })
 
+  await t.test('a farmer can report only on an approved field', async () => {
+    await asUser(farmer)
+    const fresh = (await db.query("insert into rice_fields (farmer_id, field_name, purok, latitude, longitude) values ($1, 'Report field', 'Purok Malinawon', 7.1, 125.4) returning id", [farmer])).rows[0]
+    const report = () => db.query("insert into field_reports (field_id, submitted_by, summary) values ($1, $2, 'Looks fine')", [fresh.id, farmer])
+    await assert.rejects(report(), /row-level security/)
+
+    await asUser(staff)
+    await db.query('update rice_fields set is_verified = true where id = $1', [fresh.id])
+    await asUser(farmer)
+    await report()
+    assert.equal((await db.query('select count(*)::int as n from field_reports where field_id = $1', [fresh.id])).rows[0].n, 1)
+    await db.exec('reset role')
+    await db.query('delete from rice_fields where id = $1', [fresh.id])
+  })
+
   await t.test('LGU staff registration requests start pending and only an admin can approve or reject them', async () => {
     const admin = '66666666-6666-4666-8666-666666666666'
     const pendingA = '77777777-7777-4777-8777-777777777777'

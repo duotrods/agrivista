@@ -3,7 +3,7 @@
 --
 -- Run it once in the Supabase SQL Editor. It is not meant to be re-run on a project that
 -- already has the tables (some policies are created without a "drop if exists").
--- Includes 30 migrations: 0001_phase0_schema.sql to 0030_report_field_status.sql.
+-- Includes 31 migrations: 0001_phase0_schema.sql to 0031_reports_need_approved_field.sql.
 
 -- ============================================================
 -- 0001_phase0_schema.sql
@@ -1530,3 +1530,22 @@ begin
     alter table public.field_reports rename constraint field_reports_crop_status_check to field_reports_field_status_check;
   end if;
 end $$;
+
+-- ============================================================
+-- 0031_reports_need_approved_field.sql
+-- ============================================================
+-- A farmer can send a monitoring report only for a field that LGU staff have approved.
+-- (A report that moves the field to a new stage sends it back for review afterwards, so the
+-- next report waits for approval again.)
+
+drop policy if exists "Farmers can submit reports for own fields" on field_reports;
+create policy "Farmers can submit reports for own fields" on field_reports
+  for insert with check (
+    submitted_by = auth.uid()
+    and exists (
+      select 1 from rice_fields
+      where rice_fields.id = field_reports.field_id
+      and rice_fields.farmer_id = auth.uid()
+      and rice_fields.is_verified = true
+    )
+  );

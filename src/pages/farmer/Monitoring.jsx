@@ -7,6 +7,7 @@ import { ReportDrawer } from '../../components/fields/ReportDrawer'
 import { PageHeader } from '../../components/layout/PageHeader'
 import { useAuth } from '../../hooks/useAuth'
 import { FIELD_STATUS_LABELS } from '../../lib/constants'
+import { reviewBadge } from '../../lib/reviewBadge'
 import { listFieldsForFarmer } from '../../services/fieldService'
 import { listReportsForFarmer } from '../../services/reportService'
 
@@ -29,6 +30,9 @@ export function Monitoring() {
       .finally(() => setLoading(false))
   }, [user])
 
+  // Only fields LGU staff have approved can be reported on.
+  const reportable = useMemo(() => fields.filter((f) => f.is_verified), [fields])
+
   // Reports arrive newest first, so the first match per field is its latest report.
   const latestByField = useMemo(() => {
     const latest = new Map()
@@ -50,10 +54,10 @@ export function Monitoring() {
 
   return (
     <div className="page-container">
-      <PageHeader title="Monitoring" description="Send a monitoring report for each field. A report can also move the field to its new crop stage.">
-        <button type="button" onClick={() => setReporting('')} disabled={fields.length === 0} className="tb-btn is-primary"><ToolbarIcon name="plus" />New report</button>
+      <PageHeader title="Monitoring" description="Send a monitoring report for each approved field. A report can also move the field to its new field status.">
+        <button type="button" onClick={() => setReporting('')} disabled={reportable.length === 0} title={reportable.length === 0 ? 'Reports open once LGU staff approve a field.' : undefined} className="tb-btn is-primary"><ToolbarIcon name="plus" />New report</button>
       </PageHeader>
-      {reporting !== null && <ReportDrawer fields={fields} initialFieldId={reporting || undefined} onClose={() => setReporting(null)} onSubmitted={handleSubmitted} />}
+      {reporting !== null && <ReportDrawer fields={reportable} initialFieldId={reporting || undefined} onClose={() => setReporting(null)} onSubmitted={handleSubmitted} />}
       {notice && <p role="status" className="dash-note">{notice}</p>}
       {error && <p className="mb-4 text-sm text-red-600">{error}</p>}
 
@@ -80,7 +84,9 @@ export function Monitoring() {
                     <td data-label="Last report">{last ? new Date(last.report_date ?? last.created_at).toLocaleDateString() : 'No reports yet'}</td>
                     <td data-label="Actions" className="cell-actions">
                       <div className="row-actions">
-                        <button type="button" onClick={() => setReporting(f.id)} className="row-btn is-edit"><ToolbarIcon name="plus" />Report</button>
+                        {f.is_verified
+                          ? <button type="button" onClick={() => setReporting(f.id)} className="row-btn is-edit"><ToolbarIcon name="plus" />Report</button>
+                          : <span className="dash-list-meta">{reviewBadge(f)[0]}: reports open after LGU approval</span>}
                       </div>
                     </td>
                   </tr>
