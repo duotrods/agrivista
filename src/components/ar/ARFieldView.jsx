@@ -183,6 +183,23 @@ export function ARFieldView({ fields, linkBase = '/fields', onClose }) {
         <button type="button" onClick={onClose} className="rounded-full bg-black/60 px-4 py-2 text-white">
           ✕ Close
         </button>
+        {selected && !needsPermission && (
+          <ul className="flex flex-wrap justify-end gap-1.5" aria-label="Selected field">
+            {[
+              { dot: selected.badge.color, text: `Field status: ${selected.badge.label}` },
+              { text: `Land condition: ${conditionOf(selected.field.id)}` },
+              selected.field.planting_date && { text: `Date planted: ${selected.field.planting_date}` },
+              selected.field.expected_harvest && (selected.ready
+                ? { dot: READY_BADGE.color, text: `Ready for harvest: est. ${selected.field.expected_harvest} (${harvestCountdown(selected.field.expected_harvest)})` }
+                : { text: `Estimated harvest: ${selected.field.expected_harvest}` }),
+            ].filter(Boolean).map(({ dot, text }) => (
+              <li key={text} className="flex items-center gap-1.5 rounded-full bg-black/60 px-2.5 py-1 text-xs text-white">
+                {dot && <span className="h-2 w-2 rounded-full" style={{ backgroundColor: dot }} />}
+                {text}
+              </li>
+            ))}
+          </ul>
+        )}
         {(cameraError || geoError || headingError) && (
           <div role="alert" className="self-stretch rounded bg-red-600/90 p-3 text-sm text-white">
             {cameraError && <p>Camera: {cameraError}</p>}

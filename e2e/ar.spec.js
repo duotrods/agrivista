@@ -55,8 +55,10 @@ test('AR shows each field with its own status badge, and the estimate for harves
   // The status badge uses the status colour (Growing = blue); Ready for harvest has its own.
   await expect(info.getByText('Growing', { exact: true }).first()).toHaveCSS('background-color', 'rgb(37, 99, 235)')
   await expect(info.getByText('Ready for harvest', { exact: true })).toHaveCSS('background-color', 'rgb(124, 58, 237)')
-  // Each field shows only its own information: no counts of nearby fields.
-  await expect(ar.getByRole('list', { name: 'Fields within 3 km' })).toHaveCount(0)
+  // The top row describes the one selected field in words, not counts of nearby fields.
+  const top = ar.getByRole('list', { name: 'Selected field' })
+  for (const text of ['Field status: Growing', 'Land condition: Healthy', /Ready for harvest: est\. .* \(in 5 days\)/]) await expect(top.getByText(text)).toBeVisible()
+  await expect(top.getByText(/: \d+$/)).toHaveCount(0)
   await expect(info.getByText('Field status', { exact: true })).toBeVisible()
   expect(await ar.locator('video').evaluate((v) => v.srcObject?.active)).toBe(true)
 
