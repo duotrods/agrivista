@@ -1,15 +1,26 @@
 import { Select } from '../common/Select'
 import { CROP_VARIETIES, IRRIGATION_TYPES, SEED_TYPES, SOIL_TYPES } from '../../lib/constants'
-import { plantedLabel } from '../../lib/helpers'
+import { localToday, plantedLabel } from '../../lib/helpers'
 
 const NOT_AVAILABLE = 'N/A'
+
+// Small Bisaya line under a field name, for farmers who read little English.
+export const Bisaya = ({ children }) => <span lang="ceb" className="block text-xs font-normal italic text-gray-500">{children}</span>
+
+const BISAYA = {
+  owner_name: 'Ngalan sa tag-iya',
+  maintainer_name: 'Ngalan sa nag-atiman',
+  crop_variety: 'Klase sa humay',
+  soil_type: 'Klase sa yuta',
+  irrigation_type: 'Klase sa patubig',
+}
 
 // A required name, with an N/A box for when there is no owner or maintainer to name.
 function NameField({ name, label, details, onChange }) {
   const notAvailable = details[name] === NOT_AVAILABLE
   return (
     <div className="form-field">
-      <label htmlFor={name}>{label} <span className="text-red-600">*</span></label>
+      <label htmlFor={name}>{label} <span className="text-red-600">*</span><Bisaya>{BISAYA[name]}</Bisaya></label>
       <input
         id={name}
         type="text"
@@ -36,7 +47,7 @@ export function FieldDetailsInputs({ details, onChange, requireSchedule = false,
       <NameField name="owner_name" label="Owner name" details={details} onChange={onChange} />
       <NameField name="maintainer_name" label="Maintainer name" details={details} onChange={onChange} />
       <label className="form-field">
-        <span>Area (hectares) <span className="text-red-600">*</span></span>
+        <span>Area (hectares) <span className="text-red-600">*</span><Bisaya>Gidak-on sa humayan (ektarya)</Bisaya></span>
         <input
           type="number"
           name="area_hectares"
@@ -51,7 +62,7 @@ export function FieldDetailsInputs({ details, onChange, requireSchedule = false,
         <span className="form-hint">Saving a field boundary recalculates this area.</span>
       </label>
       <div className="form-field">
-        <span>Inbred / Hybrid <span className="text-red-600">*</span></span>
+        <span>Inbred / Hybrid <span className="text-red-600">*</span><Bisaya>Klase sa binhi</Bisaya></span>
         <Select
           aria-label="Inbred / Hybrid"
           name="seed_type"
@@ -67,7 +78,7 @@ export function FieldDetailsInputs({ details, onChange, requireSchedule = false,
         </Select>
       </div>
       <div className="form-field">
-        <label htmlFor="planting_date">{plantedLabel(details.planting_date)}{requireSchedule && <span className="text-red-600"> *</span>}</label>
+        <label htmlFor="planting_date">{plantedLabel(details.planting_date)}{requireSchedule && <span className="text-red-600"> *</span>}<Bisaya>{details.planting_date > localToday() ? 'Petsa nga pagatanoman' : 'Petsa sa pagtanom'}</Bisaya></label>
         <input
           id="planting_date"
           type="date"
@@ -80,7 +91,7 @@ export function FieldDetailsInputs({ details, onChange, requireSchedule = false,
         {dateNote && <span role="status" className="text-sm font-normal text-amber-700">{dateNote}</span>}
       </div>
       <label className="form-field">
-        <span>Estimated harvest{requireSchedule && <span className="text-red-600"> *</span>}</span>
+        <span>Estimated harvest{requireSchedule && <span className="text-red-600"> *</span>}<Bisaya>Gibanabana nga petsa sa ani</Bisaya></span>
         <input
           type="date"
           name="expected_harvest"
@@ -97,7 +108,7 @@ export function FieldDetailsInputs({ details, onChange, requireSchedule = false,
         { name: 'irrigation_type', label: 'Irrigation type', options: IRRIGATION_TYPES },
       ].map(({ name, label, options }) => (
         <div key={name} className="form-field">
-          <span>{label} <span className="text-red-600">*</span></span>
+          <span>{label} <span className="text-red-600">*</span><Bisaya>{BISAYA[name]}</Bisaya></span>
           <Select
             aria-label={label}
             name={name}

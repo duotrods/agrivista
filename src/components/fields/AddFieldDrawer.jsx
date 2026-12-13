@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Drawer } from '../common/Drawer'
 import { Select } from '../common/Select'
-import { FieldDetailsInputs } from './FieldDetailsInputs'
+import { Bisaya, FieldDetailsInputs } from './FieldDetailsInputs'
 import { useAuth } from '../../hooks/useAuth'
 import { FIELD_STATUSES, FIELD_STATUS_LABELS, PUROKS } from '../../lib/constants'
 import { reconcileDates } from '../../lib/helpers'
@@ -85,7 +85,7 @@ export function AddFieldDrawer({ onClose }) {
         <h3 className="form-section-title">Field information</h3>
         <div className="form-grid">
           <div className="form-field">
-            <label htmlFor="field-name">Field name <span className="text-red-600">*</span></label>
+            <label htmlFor="field-name">Field name <span className="text-red-600">*</span><Bisaya>Ngalan sa humayan</Bisaya></label>
             <input id="field-name" autoFocus className="rounded border px-3 py-2" placeholder="e.g. Palayan sa Taas" value={fieldName} onChange={(e) => setFieldName(e.target.value)} required />
           </div>
           <div className="form-field">
@@ -104,7 +104,7 @@ export function AddFieldDrawer({ onClose }) {
           onChange={(name, value) => update({ ...details, [name]: value }, fieldStatus)}
         >
           <div className="form-field">
-            <span>Field status</span>
+            <span>Field status<Bisaya>Kahimtang sa humayan</Bisaya></span>
             <Select aria-label="Field status" value={fieldStatus} onChange={(e) => update(details, e.target.value)} className="rounded border px-3 py-2 text-sm">
               {FIELD_STATUSES.map((status) => <option key={status} value={status}>{FIELD_STATUS_LABELS[status]}</option>)}
             </Select>
