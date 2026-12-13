@@ -76,6 +76,8 @@ test('AR shows land condition, newly planted, growth status and harvest-ready fi
   expect(shape.x + shape.width).toBeLessThan(390)
   expect(shape.y).toBeGreaterThan(300) // below the horizon, which sits near y = 305 at this tilt
   expect(shape.y + shape.height, 'the compact card must not cover the outline').toBeLessThan(card.y)
+  // The outline takes the colour of the field's field status (Newly Planted = planted yellow).
+  await expect(outline).toHaveAttribute('stroke', '#FACC15')
   await page.screenshot({ path: process.env.AR_SHOT || 'e2e/.results/ar-outline.png' })
   await label.click()
   await expect(info.getByRole('heading', { name: 'Boundary Field' })).toBeVisible()

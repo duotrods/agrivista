@@ -39,11 +39,11 @@ export function Monitoring() {
   function handleSubmitted(report, { statusError } = {}) {
     const field = fields.find((f) => f.id === report.field_id)
     setReports((prev) => [{ ...report, field: field ? { field_name: field.field_name } : undefined }, ...prev])
-    if (field && report.crop_status && report.crop_status !== field.field_status && !statusError) {
-      setFields((prev) => prev.map((f) => (f.id === field.id ? { ...f, field_status: report.crop_status, is_verified: false, review_status: 'pending' } : f)))
+    if (field && report.field_status && report.field_status !== field.field_status && !statusError) {
+      setFields((prev) => prev.map((f) => (f.id === field.id ? { ...f, field_status: report.field_status, is_verified: false, review_status: 'pending' } : f)))
     }
     setNotice(statusError
-      ? `Report submitted, but the crop status could not be updated: ${statusError}`
+      ? `Report submitted, but the field status could not be updated: ${statusError}`
       : 'Report submitted. LGU staff will review it.')
     setReporting(null)
   }
@@ -67,7 +67,7 @@ export function Monitoring() {
         {fields.length > 0 && (
           <table className="dash-table is-text responsive-table">
             <thead>
-              <tr><th>Field</th><th>Crop status</th><th>Last condition</th><th>Last report</th><th className="cell-actions">Actions</th></tr>
+              <tr><th>Field</th><th>Field status</th><th>Last condition</th><th>Last report</th><th className="cell-actions">Actions</th></tr>
             </thead>
             <tbody>
               {fields.map((f) => {
@@ -75,7 +75,7 @@ export function Monitoring() {
                 return (
                   <tr key={f.id}>
                     <td data-label="Field"><Link to={`/fields/${f.id}`} className="dash-list-title">{f.field_name}</Link></td>
-                    <td data-label="Crop status"><span className="status-pill">{FIELD_STATUS_LABELS[f.field_status] ?? f.field_status}</span></td>
+                    <td data-label="Field status"><span className="status-pill">{FIELD_STATUS_LABELS[f.field_status] ?? f.field_status}</span></td>
                     <td data-label="Last condition">{last?.field_condition ? label(last.field_condition) : '—'}</td>
                     <td data-label="Last report">{last ? new Date(last.report_date ?? last.created_at).toLocaleDateString() : 'No reports yet'}</td>
                     <td data-label="Actions" className="cell-actions">

@@ -5,16 +5,16 @@ import { CropCyclesSection } from '../../components/crops/CropCyclesSection'
 import { FieldDetailsInputs } from '../../components/fields/FieldDetailsInputs'
 import { FieldNotes } from '../../components/fields/FieldNotes'
 import { FieldReportsList } from '../../components/fields/FieldReportsList'
-import { BoundaryDrawer } from '../../components/maps/BoundaryDrawer'
 import { MapView } from '../../components/maps/MapView'
 import { MediaGallery } from '../../components/media/MediaGallery'
-import { MediaUpload } from '../../components/media/MediaUpload'
 import { useAuth } from '../../hooks/useAuth'
 import { FIELD_STATUS_LABELS, SEED_TYPES } from '../../lib/constants'
+import { reconcileDates, varietyLabel } from '../../lib/helpers'
 import {
   deleteField,
   getField,
   updateFieldDetails,
+  updateFieldStatus,
 } from '../../services/fieldService'
 import { listMediaForField } from '../../services/mediaService'
 
@@ -31,9 +31,8 @@ export function FieldDetail() {
 
   const [details, setDetails] = useState(null)
   const [savingDetails, setSavingDetails] = useState(false)
+  const [dateNote, setDateNote] = useState('')
 
-
-  const [editingBoundary, setEditingBoundary] = useState(false)
   const [showAR, setShowAR] = useState(false)
 
   function loadField() {
@@ -46,6 +45,7 @@ export function FieldDetail() {
           area_hectares: f.area_hectares ?? '',
           seed_type: f.seed_type ?? '',
           crop_variety: f.crop_variety ?? '',
+          crop_variety_other: f.crop_variety_other ?? '',
           soil_type: f.soil_type ?? '',
           irrigation_type: f.irrigation_type ?? '',
           planting_date: f.planting_date ?? '',
@@ -79,9 +79,16 @@ export function FieldDetail() {
           typeof value === 'string' ? value.trim() || null : value,
         ]),
       )
+      if (cleaned.crop_variety !== 'Other') cleaned.crop_variety_other = null
       if (cleaned.area_hectares !== null) cleaned.area_hectares = Number(cleaned.area_hectares)
-      const updated = await updateFieldDetails(fieldId, cleaned, user.id)
+      let updated = await updateFieldDetails(fieldId, cleaned, user.id)
+      const { status } = reconcileDates({ plantingDate: cleaned.planting_date, expectedHarvest: cleaned.expected_harvest, status: field.field_status })
+      if (status !== field.field_status) {
+        await updateFieldStatus({ fieldId, changedBy: user.id, oldStatus: field.field_status, newStatus: status, remarks: 'Date planted is in the future' })
+        updated = { ...updated, field_status: status }
+      }
       setField(updated)
+      setDateNote('')
     } catch (err) {
       setError(err.message)
     } finally {
@@ -121,14 +128,14 @@ export function FieldDetail() {
         </div>
         <h1 className="text-2xl font-semibold text-green-800">{field.field_name}</h1>
         <p className="text-sm text-gray-600">
-          Crop status: {FIELD_STATUS_LABELS[field.field_status] ?? field.field_status} · GPS: {field.latitude}, {field.longitude}
+          Field status: {FIELD_STATUS_LABELS[field.field_status] ?? field.field_status}
           {field.area_hectares != null && ` · ${field.area_hectares} ha`}
         </p>
       </div>
 
       {(() => {
         const review = field.is_verified
-          ? { label: 'Approved by LGU', tone: 'border-green-200 bg-green-50 text-green-800', text: 'Your field is included in Community. Changes to field details, crop status, or boundary need LGU approval again.' }
+          ? { label: 'Approved by LGU', tone: 'border-green-200 bg-green-50 text-green-800', text: 'Your field is included in Community. Changes to field details, field status, or boundary need LGU approval again.' }
           : field.review_status === 'rejected'
             ? { label: 'Rejected by LGU', tone: 'border-red-200 bg-red-50 text-red-800', text: 'Update the field information to resubmit it for review.' }
             : field.review_status === 'needs_correction'
@@ -151,7 +158,13 @@ export function FieldDetail() {
             <FieldDetailsInputs
               details={details}
               requireSchedule={field.field_status !== 'fallow' && field.field_status !== 'land_prep'}
-              onChange={(name, value) => setDetails((current) => ({ ...current, [name]: value }))}
+              dateNote={dateNote}
+              onChange={(name, value) => {
+                const next = { ...details, [name]: value }
+                const fixed = reconcileDates({ plantingDate: next.planting_date, expectedHarvest: next.expected_harvest, status: field.field_status })
+                setDetails({ ...next, expected_harvest: fixed.expectedHarvest })
+                setDateNote(fixed.note)
+              }}
             />
             <button
               type="submit"
@@ -170,7 +183,7 @@ export function FieldDetail() {
               ['Inbred / Hybrid', SEED_TYPES.find((t) => t.value === field.seed_type)?.label ?? field.seed_type],
               ['Date planted', field.planting_date],
               ['Estimated harvest', field.expected_harvest],
-              ['Crop variety', field.crop_variety],
+              ['Crop variety', varietyLabel(field)],
               ['Soil type', field.soil_type],
               ['Irrigation type', field.irrigation_type],
             ].map(([name, value]) => (
@@ -183,33 +196,12 @@ export function FieldDetail() {
         )}
       </section>
 
-      {/* Boundary */}
+      {/* Location: set by LGU staff */}
       <section className="mt-6 rounded border p-4">
-        <h2 className="mb-2 text-lg font-medium">Field Boundary</h2>
-        {!wantsEdit ? (
-          field.polygon_coords ? <MapView boundaryPoints={field.polygon_coords} /> : <p className="text-sm text-gray-500">No boundary drawn yet.</p>
-        ) : editingBoundary || !field.polygon_coords ? (
-          <BoundaryDrawer
-            fieldId={fieldId}
-            initialPoints={field.polygon_coords ?? []}
-            onSaved={(updated) => {
-              setField(updated)
-              setDetails((current) => ({ ...current, area_hectares: updated.area_hectares ?? '' }))
-              setEditingBoundary(false)
-            }}
-          />
-        ) : (
-          <>
-            <MapView boundaryPoints={field.polygon_coords} />
-            <button
-              type="button"
-              onClick={() => setEditingBoundary(true)}
-              className="mt-2 rounded border px-3 py-2 text-sm hover:bg-gray-50"
-            >
-              Redraw Boundary
-            </button>
-          </>
-        )}
+        <h2 className="mb-2 text-lg font-medium">Field Location</h2>
+        {field.latitude != null
+          ? <MapView fields={[field]} boundaryPoints={field.polygon_coords ?? []} fieldLinkBase={null} />
+          : <p className="text-sm text-gray-500">LGU staff will mark your field on the map.</p>}
       </section>
 
       {/* Crop Cycles */}
@@ -221,7 +213,7 @@ export function FieldDetail() {
       {/* Media */}
       <section className="mt-6 rounded border p-4">
         <h2 className="mb-2 text-lg font-medium">Photos, 360° &amp; Video</h2>
-        {wantsEdit && <MediaUpload fieldId={fieldId} onUploaded={(m) => setMedia((prev) => [m, ...prev])} />}
+        <p className="mb-2 text-sm text-gray-500">LGU staff add these photos during field visits.</p>
         <MediaGallery media={media} />
       </section>
 

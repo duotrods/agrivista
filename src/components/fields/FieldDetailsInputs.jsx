@@ -1,33 +1,39 @@
 import { Select } from '../common/Select'
 import { CROP_VARIETIES, IRRIGATION_TYPES, SEED_TYPES, SOIL_TYPES } from '../../lib/constants'
 
+const NOT_AVAILABLE = 'N/A'
+
+// A required name, with an N/A box for when there is no owner or maintainer to name.
+function NameField({ name, label, details, onChange }) {
+  const notAvailable = details[name] === NOT_AVAILABLE
+  return (
+    <div className="form-field">
+      <label htmlFor={name}>{label} <span className="text-red-600">*</span></label>
+      <input
+        id={name}
+        type="text"
+        name={name}
+        required
+        disabled={notAvailable}
+        value={details[name]}
+        onChange={(e) => onChange(name, e.target.value)}
+        className="w-full rounded border px-3 py-2 text-sm disabled:bg-gray-100 disabled:text-gray-500"
+      />
+      <label className="mt-1 flex w-fit cursor-pointer items-center gap-2 text-sm font-normal text-gray-700">
+        <input type="checkbox" checked={notAvailable} onChange={(e) => onChange(name, e.target.checked ? NOT_AVAILABLE : '')} />
+        N/A
+      </label>
+    </div>
+  )
+}
+
 // `requireSchedule`: planting and harvest dates feed the LGU harvest numbers, so they are
 // required once the crop is planted (not for fallow or land-preparation fields).
-export function FieldDetailsInputs({ details, onChange, requireSchedule = false, children }) {
+export function FieldDetailsInputs({ details, onChange, requireSchedule = false, dateNote = '', children }) {
   return (
     <div className="form-grid">
-      <label className="form-field">
-        <span>Owner name <span className="text-red-600">*</span></span>
-        <input
-          type="text"
-          name="owner_name"
-          required
-          value={details.owner_name}
-          onChange={(e) => onChange('owner_name', e.target.value)}
-          className="w-full rounded border px-3 py-2 text-sm"
-        />
-      </label>
-      <label className="form-field">
-        <span>Maintainer name <span className="text-red-600">*</span></span>
-        <input
-          type="text"
-          name="maintainer_name"
-          required
-          value={details.maintainer_name}
-          onChange={(e) => onChange('maintainer_name', e.target.value)}
-          className="w-full rounded border px-3 py-2 text-sm"
-        />
-      </label>
+      <NameField name="owner_name" label="Owner name" details={details} onChange={onChange} />
+      <NameField name="maintainer_name" label="Maintainer name" details={details} onChange={onChange} />
       <label className="form-field">
         <span>Area (hectares) <span className="text-red-600">*</span></span>
         <input
@@ -59,9 +65,10 @@ export function FieldDetailsInputs({ details, onChange, requireSchedule = false,
           ))}
         </Select>
       </div>
-      <label className="form-field">
-        <span>Date planted{requireSchedule && <span className="text-red-600"> *</span>}</span>
+      <div className="form-field">
+        <label htmlFor="planting_date">Date planted{requireSchedule && <span className="text-red-600"> *</span>}</label>
         <input
+          id="planting_date"
           type="date"
           name="planting_date"
           required={requireSchedule}
@@ -69,7 +76,8 @@ export function FieldDetailsInputs({ details, onChange, requireSchedule = false,
           onChange={(e) => onChange('planting_date', e.target.value)}
           className="w-full rounded border px-3 py-2 text-sm"
         />
-      </label>
+        {dateNote && <span role="status" className="text-sm font-normal text-amber-700">{dateNote}</span>}
+      </div>
       <label className="form-field">
         <span>Estimated harvest{requireSchedule && <span className="text-red-600"> *</span>}</span>
         <input
@@ -100,6 +108,19 @@ export function FieldDetailsInputs({ details, onChange, requireSchedule = false,
             <option value="">Select {label.toLowerCase()}...</option>
             {options.map((option) => <option key={option} value={option}>{option}</option>)}
           </Select>
+          {name === 'crop_variety' && details.crop_variety === 'Other' && (
+            <input
+              type="text"
+              name="crop_variety_other"
+              aria-label="Other crop variety"
+              placeholder="Type the crop variety"
+              required
+              maxLength={100}
+              value={details.crop_variety_other ?? ''}
+              onChange={(e) => onChange('crop_variety_other', e.target.value)}
+              className="mt-2 w-full rounded border px-3 py-2 text-sm"
+            />
+          )}
         </div>
       ))}
       {children}

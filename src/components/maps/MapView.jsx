@@ -113,7 +113,7 @@ function MapTools({ points, fullscreen, onFullscreen }) {
 function Legend({ statuses }) {
   if (statuses.length === 0) return null
   return (
-    <div className="absolute bottom-6 left-2.5 z-1000 rounded border bg-white/95 px-2.5 py-2 text-xs shadow" aria-label="Crop status legend">
+    <div className="absolute bottom-6 left-2.5 z-1000 rounded border bg-white/95 px-2.5 py-2 text-xs shadow" aria-label="Field status legend">
       <ul className="flex flex-col gap-1">
         {statuses.map((s) => (
           <li key={s} className="flex items-center gap-1.5"><span className="inline-block h-2.5 w-2.5 rounded-full" style={{ background: FIELD_STATUS_COLORS[s] }} />{FIELD_STATUS_LABELS[s]}</li>
@@ -138,11 +138,13 @@ export function MapView({ fields = [], boundaryPoints = [], pin = null, onMapCli
   const layer = BASE_LAYERS.find((l) => l.id === layerId) ?? BASE_LAYERS[0]
   const center = boundaryPoints.length > 0 ? polygonCenter(boundaryPoints) : DEFAULT_CENTER
 
+  // Fields staff have not pinned yet have no coordinates.
+  const located = useMemo(() => fields.filter((f) => f.latitude != null && f.longitude != null), [fields])
   const framePoints = useMemo(() => {
-    const pts = fields.map((f) => [f.latitude, f.longitude])
-    for (const f of fields) if (Array.isArray(f.polygon_coords)) for (const p of f.polygon_coords) pts.push([p.lat, p.lng])
+    const pts = located.map((f) => [f.latitude, f.longitude])
+    for (const f of located) if (Array.isArray(f.polygon_coords)) for (const p of f.polygon_coords) pts.push([p.lat, p.lng])
     return pts
-  }, [fields])
+  }, [located])
   const version = framePoints.map((p) => p.join(',')).join(';')
   const legendStatuses = FIELD_STATUSES.filter((s) => fields.some((f) => f.field_status === s))
 
@@ -181,7 +183,7 @@ export function MapView({ fields = [], boundaryPoints = [], pin = null, onMapCli
         ))}
         <ScaleControl position="bottomright" imperial={false} />
         <MapTools points={framePoints} fullscreen={fullscreen} onFullscreen={() => setFullscreen((f) => !f)} />
-        {fields.map((field) => <FieldMarker key={field.id} field={field} linkBase={fieldLinkBase} openPopup={openPopup} />)}
+        {located.map((field) => <FieldMarker key={field.id} field={field} linkBase={fieldLinkBase} openPopup={openPopup} />)}
         {boundaryPoints.length >= 3 && <Polygon positions={boundaryPoints.map((p) => [p.lat, p.lng])} pathOptions={{ color: '#1B5E20', fillOpacity: 0.3 }} />}
         {boundaryPoints.map((point, i) =>
           onPointMove ? (

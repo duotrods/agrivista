@@ -15,7 +15,7 @@ export function PublicFooter() {
           <Link to="/">Home</Link>
           <Link to="/map">Rice field map</Link>
           <Link to="/statistics">Statistics</Link>
-          <Link to="/crop-status">Crop status</Link>
+          <Link to="/field-status">Field status</Link>
           <Link to="/about">About</Link>
         </div>
         <div>

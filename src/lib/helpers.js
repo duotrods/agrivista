@@ -1,3 +1,5 @@
+import { FIELD_STATUS_COLORS } from './constants'
+
 const EARTH_RADIUS_M = 6371000
 
 /**
@@ -95,21 +97,32 @@ export function projectGroundPolygon(points, { position, heading, pitch, width, 
   return inFront.map((c) => [width / 2 + (focal * c.x) / c.z, height / 2 - (focal * c.y) / c.z])
 }
 
-/** AR overlay categories from the capstone proposal, plus harvested and unknown. */
+/**
+ * AR overlay categories from the capstone proposal. Colors match the field status colors on the map, so a field
+ * looks the same everywhere. Land Condition covers fallow and land preparation, so it shows both colors.
+ */
 export const AR_CATEGORIES = {
-  land_condition: { label: 'Land Condition', color: '#6B7280' },
-  newly_planted: { label: 'Newly Planted', color: '#65A30D' },
-  growth_status: { label: 'Growth Status', color: '#16A34A' },
-  ready_for_harvest: { label: 'Ready for Harvest', color: '#D97706' },
-  harvested: { label: 'Harvested', color: '#1B5E20' },
+  land_condition: { label: 'Land Condition', color: FIELD_STATUS_COLORS.fallow, also: FIELD_STATUS_COLORS.land_prep },
+  newly_planted: { label: 'Newly Planted', color: FIELD_STATUS_COLORS.planted },
+  growth_status: { label: 'Growth Status', color: FIELD_STATUS_COLORS.growing },
+  ready_for_harvest: { label: 'Ready for Harvest', color: '#7C3AED' },
+  harvested: { label: 'Harvested', color: FIELD_STATUS_COLORS.harvested },
   unknown: { label: 'Unspecified', color: '#9CA3AF' },
 }
 
 const CATEGORY_BY_STATUS = { fallow: 'land_condition', land_prep: 'land_condition', planted: 'newly_planted', growing: 'growth_status', harvested: 'harvested' }
 
+// White text, or dark text on light colors such as yellow and orange.
+function inkFor(hex) {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16))
+  return r * 0.299 + g * 0.587 + b * 0.114 > 135 ? '#1f2937' : '#fff'
+}
+
+/** A field's AR category with its own color: its field status color, unless it is ready for harvest. */
 export function getFieldARCategory(field) {
   const key = isReadyToHarvest(field) ? 'ready_for_harvest' : CATEGORY_BY_STATUS[field.field_status] ?? 'unknown'
-  return { key, ...AR_CATEGORIES[key] }
+  const color = key === 'land_condition' ? FIELD_STATUS_COLORS[field.field_status] : AR_CATEGORIES[key].color
+  return { key, ...AR_CATEGORIES[key], color, ink: inkFor(color) }
 }
 
 /** "in 9 days", "today" or "3 days overdue" for a YYYY-MM-DD harvest date, by local calendar day. */
@@ -125,3 +138,31 @@ export function isReadyToHarvest(field) {
   if (!['planted', 'growing'].includes(field.field_status) || !field.expected_harvest) return false
   return (new Date(field.expected_harvest) - new Date()) / DAYS_MS <= NEAR_HARVEST_DAYS
 }
+
+const LOCAL_DAY_MS = 60 * 1000
+
+/** Today as YYYY-MM-DD in the user's own time zone (toISOString would give the UTC day). */
+export const localToday = () => new Date(Date.now() - new Date().getTimezoneOffset() * LOCAL_DAY_MS).toISOString().slice(0, 10)
+
+/**
+ * Keeps date planted, estimated harvest and field status consistent: a crop cannot be planted, growing or
+ * harvested before its planting date, and cannot be harvested before it is planted. Returns the fixed
+ * values, plus a note for the farmer when something was changed.
+ */
+export function reconcileDates({ plantingDate, expectedHarvest, status }) {
+  const notes = []
+  if (plantingDate && plantingDate > localToday() && ['planted', 'growing', 'harvested'].includes(status)) {
+    status = 'land_prep'
+    notes.push('Date planted is in the future, so field status is set to Land preparation.')
+  }
+  if (plantingDate && expectedHarvest && expectedHarvest < plantingDate) {
+    expectedHarvest = ''
+    notes.push('Estimated harvest was cleared because it was before the date planted.')
+  }
+  return { expectedHarvest, status, note: notes.join(' ') }
+}
+
+/** The crop variety for display. Charts and counts use crop_variety alone, so they still group these as "Other". */
+export const varietyLabel = (field) =>
+  field?.crop_variety === 'Other' && field.crop_variety_other ? `Other (${field.crop_variety_other})` : field?.crop_variety
+

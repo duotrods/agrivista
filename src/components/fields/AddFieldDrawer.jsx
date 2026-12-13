@@ -3,10 +3,9 @@ import { useNavigate } from 'react-router-dom'
 import { Drawer } from '../common/Drawer'
 import { Select } from '../common/Select'
 import { FieldDetailsInputs } from './FieldDetailsInputs'
-import { MapView } from '../maps/MapView'
 import { useAuth } from '../../hooks/useAuth'
-import { useGeolocation } from '../../hooks/useGeolocation'
 import { FIELD_STATUSES, FIELD_STATUS_LABELS, PUROKS } from '../../lib/constants'
+import { reconcileDates } from '../../lib/helpers'
 import { createField } from '../../services/fieldService'
 
 const FORM_ID = 'add-field-form'
@@ -14,7 +13,6 @@ const FORM_ID = 'add-field-form'
 // Add Field as a right-hand panel. It is mounted only while open, so closing it resets the form.
 export function AddFieldDrawer({ onClose }) {
   const { user, profile } = useAuth()
-  const { position, setPosition, error: geoError, loading: locating, locate } = useGeolocation()
   const [fieldName, setFieldName] = useState('')
   const [purok, setPurok] = useState(null)
   const [details, setDetails] = useState({
@@ -25,33 +23,32 @@ export function AddFieldDrawer({ onClose }) {
     expected_harvest: '',
     seed_type: '',
     crop_variety: '',
+    crop_variety_other: '',
     soil_type: '',
     irrigation_type: '',
   })
-  const [cropStatus, setCropStatus] = useState('fallow')
+  const [fieldStatus, setFieldStatus] = useState('fallow')
+  const [dateNote, setDateNote] = useState('')
   const [error, setError] = useState(null)
   const [submitting, setSubmitting] = useState(false)
   const navigate = useNavigate()
 
-  function pinAt({ lat, lng }) {
-    setPosition({ latitude: lat, longitude: lng })
-    setError(null)
+  // Every change to the dates or field status goes through here so they cannot contradict each other.
+  function update(nextDetails, nextStatus) {
+    const fixed = reconcileDates({ plantingDate: nextDetails.planting_date, expectedHarvest: nextDetails.expected_harvest, status: nextStatus })
+    setDetails({ ...nextDetails, expected_harvest: fixed.expectedHarvest })
+    setFieldStatus(fixed.status)
+    setDateNote(fixed.note)
   }
 
   async function handleSubmit(e) {
     e.preventDefault()
-    if (!position) {
-      setError('Pin your field on the map or tap "Use My Location" first.')
-      return
-    }
     setError(null)
     setSubmitting(true)
     try {
       const field = await createField({
         farmerId: user.id,
         fieldName,
-        latitude: position.latitude,
-        longitude: position.longitude,
         purok: purok ?? profile?.purok ?? null,
         ownerName: details.owner_name,
         maintainerName: details.maintainer_name,
@@ -59,8 +56,9 @@ export function AddFieldDrawer({ onClose }) {
         plantingDate: details.planting_date,
         expectedHarvest: details.expected_harvest,
         seedType: details.seed_type,
-        fieldStatus: cropStatus,
+        fieldStatus,
         cropVariety: details.crop_variety,
+        cropVarietyOther: details.crop_variety_other,
         soilType: details.soil_type,
         irrigationType: details.irrigation_type,
       })
@@ -101,29 +99,20 @@ export function AddFieldDrawer({ onClose }) {
 
         <FieldDetailsInputs
           details={details}
-          requireSchedule={cropStatus !== 'fallow' && cropStatus !== 'land_prep'}
-          onChange={(name, value) => setDetails((current) => ({ ...current, [name]: value }))}
+          requireSchedule={fieldStatus !== 'fallow' && fieldStatus !== 'land_prep'}
+          dateNote={dateNote}
+          onChange={(name, value) => update({ ...details, [name]: value }, fieldStatus)}
         >
           <div className="form-field">
-            <span>Crop status</span>
-            <Select aria-label="Crop status" value={cropStatus} onChange={(e) => setCropStatus(e.target.value)} className="rounded border px-3 py-2 text-sm">
+            <span>Field status</span>
+            <Select aria-label="Field status" value={fieldStatus} onChange={(e) => update(details, e.target.value)} className="rounded border px-3 py-2 text-sm">
               {FIELD_STATUSES.map((status) => <option key={status} value={status}>{FIELD_STATUS_LABELS[status]}</option>)}
             </Select>
           </div>
         </FieldDetailsInputs>
 
-        <h3 className="form-section-title">Location</h3>
-        <p className="location-help">Tap the map to pin your field, or use your location if you are standing in it. Drag the pin to adjust. You can draw its boundary after saving.</p>
-        <div className="mb-3">
-          <MapView size="small" pin={position && { lat: position.latitude, lng: position.longitude }} onMapClick={pinAt} />
-        </div>
-        <div className="flex flex-wrap items-center gap-3">
-          <button type="button" onClick={locate} disabled={locating} className="tb-btn">{locating ? 'Getting location...' : 'Use My Location'}</button>
-          {position && <p className="text-sm text-gray-600">Pinned: {position.latitude.toFixed(6)}, {position.longitude.toFixed(6)}</p>}
-        </div>
-        {geoError && <p className="mt-2 text-sm text-red-600">{geoError}</p>}
-        {error && <p className="mt-2 text-sm text-red-600">{error}</p>}
-        <p className="mt-5 text-xs text-gray-500">Your field will be pending review. Its data will appear in Community only after LGU staff approve it.</p>
+        {error && <p className="mt-4 text-sm text-red-600">{error}</p>}
+        <p className="mt-5 text-xs text-gray-500">LGU staff will mark your field on the map for you. Your field will be pending review, and its data will appear in Community only after LGU staff approve it.</p>
       </form>
     </Drawer>
   )

@@ -18,7 +18,7 @@ test.describe('public pages', () => {
 
   test('top navigation reaches every public page', async ({ page }) => {
     await page.goto('/')
-    for (const [link, heading] of [['Rice field map', /Rice fields across Caganganan/], ['Statistics', /Rice farming at a glance/], ['Crop status', /Where our rice crops stand/], ['About', /A shared view of our rice fields/]]) {
+    for (const [link, heading] of [['Rice field map', /Rice fields across Caganganan/], ['Statistics', /Rice farming at a glance/], ['Field status', /Where our rice crops stand/], ['About', /A shared view of our rice fields/]]) {
       await page.getByRole('navigation').getByRole('link', { name: link }).click()
       await expect(page.getByRole('heading', { level: 1 })).toHaveText(heading)
     }
@@ -32,8 +32,8 @@ test.describe('public pages', () => {
     await expect(page.locator('.apexcharts-canvas').first()).toBeVisible()
   })
 
-  test('crop status page lists every stage and the purok table', async ({ page }) => {
-    await page.goto('/crop-status')
+  test('field status page lists every stage and the purok table', async ({ page }) => {
+    await page.goto('/field-status')
     for (const stage of ['Fallow', 'Land preparation', 'Planted', 'Growing', 'Harvested']) {
       await expect(page.locator('.stat-title', { hasText: stage })).toBeVisible()
     }

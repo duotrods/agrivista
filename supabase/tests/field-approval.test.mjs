@@ -305,6 +305,20 @@ test('LGU approval controls Community visibility', async (t) => {
     assert.equal((await db.query('select count(*)::int as n from profiles where id = $1', [otherFarmer])).rows[0].n, 0)
   })
 
+  await t.test('a field without a pin can be submitted but only approved once staff pin it', async () => {
+    await asUser(farmer)
+    const unpinned = (await db.query("insert into rice_fields (farmer_id, field_name, purok) values ($1, 'Unpinned', 'Purok Malinawon') returning id", [farmer])).rows[0]
+    assert.equal((await db.query('select latitude from rice_fields where id = $1', [unpinned.id])).rows[0].latitude, null)
+
+    await asUser(staff)
+    await assert.rejects(db.query('update rice_fields set is_verified = true where id = $1', [unpinned.id]), /rice_fields_approved_needs_location/)
+    await db.query('update rice_fields set latitude = 7.1, longitude = 125.4 where id = $1', [unpinned.id])
+    await db.query('update rice_fields set is_verified = true where id = $1', [unpinned.id])
+    assert.equal((await db.query('select is_verified from rice_fields where id = $1', [unpinned.id])).rows[0].is_verified, true)
+    await db.exec('reset role')
+    await db.query('delete from rice_fields where id = $1', [unpinned.id])
+  })
+
   await t.test('LGU staff registration requests start pending and only an admin can approve or reject them', async () => {
     const admin = '66666666-6666-4666-8666-666666666666'
     const pendingA = '77777777-7777-4777-8777-777777777777'

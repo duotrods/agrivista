@@ -24,8 +24,6 @@ export async function getField(fieldId) {
 export async function createField({
   farmerId,
   fieldName,
-  latitude,
-  longitude,
   purok,
   ownerName,
   maintainerName,
@@ -34,6 +32,7 @@ export async function createField({
   expectedHarvest,
   seedType,
   cropVariety,
+  cropVarietyOther,
   soilType,
   irrigationType,
   fieldStatus = 'fallow',
@@ -43,8 +42,6 @@ export async function createField({
     .insert({
       farmer_id: farmerId,
       field_name: fieldName,
-      latitude,
-      longitude,
       purok,
       owner_name: ownerName?.trim() || null,
       maintainer_name: maintainerName?.trim() || null,
@@ -54,6 +51,7 @@ export async function createField({
       seed_type: seedType || null,
       field_status: fieldStatus,
       crop_variety: cropVariety || null,
+      crop_variety_other: cropVariety === 'Other' ? cropVarietyOther?.trim() || null : null,
       soil_type: soilType || null,
       irrigation_type: irrigationType || null,
       is_verified: false,
@@ -81,6 +79,17 @@ export async function deleteField(fieldId, deletedBy) {
   const { error } = await supabase.from('rice_fields').delete().eq('id', fieldId)
   if (error) throw error
   logActivity({ userId: deletedBy, action: 'deleted_field', resourceType: 'field', resourceId: fieldId })
+}
+
+export async function updateFieldLocation(fieldId, { latitude, longitude }) {
+  const { data, error } = await supabase
+    .from('rice_fields')
+    .update({ latitude, longitude })
+    .eq('id', fieldId)
+    .select()
+    .single()
+  if (error) throw error
+  return data
 }
 
 export async function updateFieldBoundary(fieldId, { polygonCoords, areaHectares }) {

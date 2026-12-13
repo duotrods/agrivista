@@ -8,12 +8,13 @@ export const FIELD_STATUS_LABELS = {
   harvested: 'Harvested',
 }
 
+// Five hues that stay apart from each other and from the green satellite map (no greens at all).
 export const FIELD_STATUS_COLORS = {
-  fallow: '#9CA3AF',
-  land_prep: '#D97706',
-  planted: '#65A30D',
-  growing: '#16A34A',
-  harvested: '#1B5E20',
+  fallow: '#6B7280',
+  land_prep: '#F97316',
+  planted: '#FACC15',
+  growing: '#2563EB',
+  harvested: '#DB2777',
 }
 
 export const SEED_TYPES = [

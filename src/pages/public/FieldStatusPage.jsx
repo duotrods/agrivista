@@ -13,7 +13,7 @@ const DESCRIPTIONS = {
   harvested: 'The crop has been harvested.',
 }
 
-export function CropStatusPage() {
+export function FieldStatusPage() {
   const { rows, loading, error } = usePublicStats()
   const { byStatus, puroks, matrix, total } = useMemo(() => {
     const byStatus = {}
@@ -31,7 +31,7 @@ export function CropStatusPage() {
 
   return (
     <div className="lp">
-      <PageHero chip="CROP STATUS" title="Where our rice crops stand." text="Counts of LGU-approved fields at each stage of the crop cycle." photo={PHOTOS.paddy} />
+      <PageHero chip="FIELD STATUS" title="Where our rice crops stand." text="Counts of LGU-approved fields at each stage of the crop cycle." photo={PHOTOS.paddy} />
       {error && <p className="mt-4 text-sm text-red-600">{error}</p>}
 
       <div className="lp-block grid grid-cols-2 items-stretch gap-4 md:grid-cols-3 xl:grid-cols-5">
@@ -61,7 +61,7 @@ export function CropStatusPage() {
 
       <section className="dash-card lp-block">
         <div className="dash-card-head">
-          <h2>Crop status by purok</h2>
+          <h2>Field status by purok</h2>
           <span>Approved fields</span>
         </div>
         <div className="overflow-x-auto">

@@ -5,7 +5,7 @@ const label = (value) => value.replace(/_/g, ' ').replace(/^./, (c) => c.toUpper
 // Shared read-only view of a monitoring report.
 export function ReportDetails({ report }) {
   const facts = [
-    report.crop_status && `Crop status: ${FIELD_STATUS_LABELS[report.crop_status] ?? report.crop_status}`,
+    report.field_status && `Field status: ${FIELD_STATUS_LABELS[report.field_status] ?? report.field_status}`,
     report.field_condition && `Condition: ${label(report.field_condition)}`,
   ].filter(Boolean)
   return (

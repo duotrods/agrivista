@@ -15,7 +15,7 @@ const SHOTS = [
   ['pub-about', null, '/about', D, 'light', null, true],
   ['pub-map', null, '/map', D, 'light'],
   ['pub-stats', null, '/statistics', D, 'light'],
-  ['pub-crop', null, '/crop-status', D, 'light'],
+  ['pub-crop', null, '/field-status', D, 'light'],
   ['pub-login', null, '/login', D, 'light'],
   ['pub-register', null, '/register', D, 'light'],
   ['pub-forgot', null, '/forgot-password', D, 'light'],

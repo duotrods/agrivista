@@ -88,7 +88,7 @@ export function AgriculturalReports() {
       projections.set(key, row)
     }
     return [
-      { title: 'Crop status', head: ['Status', 'Fields'], rows: FIELD_STATUSES.map((s) => [FIELD_STATUS_LABELS[s], statusCounts.get(s) ?? 0]) },
+      { title: 'Field status', head: ['Status', 'Fields'], rows: FIELD_STATUSES.map((s) => [FIELD_STATUS_LABELS[s], statusCounts.get(s) ?? 0]) },
       { title: 'Field distribution by purok', head: ['Purok', 'Fields', 'Hectares'], rows: purokRows },
       { title: 'Field conditions', note: 'Latest observation', head: ['Condition', 'Fields'], rows: [
         ...HEALTH_STATUSES.map((h) => [label(h), healthCounts.get(h) ?? 0]),

@@ -17,9 +17,9 @@ export const usePublicFields = () => usePublicData(getPublicFields)
 // Shared copy for the landing and About pages: [icon, title, text].
 export const FEATURES = [
   ['fields', 'Field registration', 'Farmers register rice fields with location, boundary, area and variety. The LGU reviews each field before it is counted.'],
-  ['sprout', 'Crop monitoring', 'Farmers keep crop status, observations and monitoring reports up to date through the season.'],
+  ['sprout', 'Crop monitoring', 'Farmers keep field status, observations and monitoring reports up to date through the season.'],
   ['map', 'Maps, photos and 360° views', 'Fields can be explored on a map, with photos, 360° images and a simple AR view of field information.'],
-  ['report', 'Agricultural reports', 'LGU staff get summaries of fields, crop status, distribution and harvest projections.'],
+  ['report', 'Agricultural reports', 'LGU staff get summaries of fields, field status, distribution and harvest projections.'],
 ]
 
 export const STEPS = [
@@ -38,7 +38,7 @@ export const PHOTOS = {
 
 export const SERVICES = [
   { icon: 'fields', title: 'Field registration', text: 'Farmers register rice fields with location, boundary, area and variety. The LGU reviews each field before it is counted.', photo: PHOTOS.paddy, to: '/register', cta: 'Register a field' },
-  { icon: 'sprout', title: 'Crop monitoring', text: 'Crop stages, conditions and monitoring reports are kept up to date through the whole season.', photo: PHOTOS.harvest, to: '/crop-status', cta: 'See crop status' },
+  { icon: 'sprout', title: 'Crop monitoring', text: 'Crop stages, conditions and monitoring reports are kept up to date through the whole season.', photo: PHOTOS.harvest, to: '/field-status', cta: 'See field status' },
   { icon: 'map', title: 'Maps, photos and 360° views', text: 'Explore fields on a map, with photos, 360° images and a simple AR view of field information.', photo: PHOTOS.valley, to: '/map', cta: 'Open the map' },
-  { icon: 'report', title: 'Agricultural reports', text: 'LGU staff get summaries of fields, crop status, distribution and harvest projections.', photo: PHOTOS.hero, to: '/statistics', cta: 'View statistics' },
+  { icon: 'report', title: 'Agricultural reports', text: 'LGU staff get summaries of fields, field status, distribution and harvest projections.', photo: PHOTOS.hero, to: '/statistics', cta: 'View statistics' },
 ]

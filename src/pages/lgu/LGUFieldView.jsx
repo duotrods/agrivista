@@ -4,10 +4,14 @@ import { ARFieldView } from '../../components/ar/ARFieldView'
 import { ConfirmDialog } from '../../components/common/ConfirmDialog'
 import { FieldNotes } from '../../components/fields/FieldNotes'
 import { FieldReportsLGU } from '../../components/fields/FieldReportsLGU'
+import { BoundaryDrawer } from '../../components/maps/BoundaryDrawer'
 import { MapView } from '../../components/maps/MapView'
+import { PinEditor } from '../../components/maps/PinEditor'
 import { MediaGallery } from '../../components/media/MediaGallery'
+import { MediaUpload } from '../../components/media/MediaUpload'
 import { useAuth } from '../../hooks/useAuth'
 import { FIELD_STATUS_LABELS, SEED_TYPES } from '../../lib/constants'
+import { varietyLabel } from '../../lib/helpers'
 import { listCyclesForField } from '../../services/cropService'
 import { REVIEW_OUTCOMES, approveField, getField, returnFieldFromReview } from '../../services/fieldService'
 import { listMediaForField } from '../../services/mediaService'
@@ -35,6 +39,7 @@ export function LGUFieldView() {
   const [returning, setReturning] = useState(null)
   const [reviewNote, setReviewNote] = useState('')
   const [confirming, setConfirming] = useState(null)
+  const [editing, setEditing] = useState(null) // 'pin' | 'boundary' while staff edit the location
   const mapFirst = Boolean(location.state?.mapFirst)
 
   useEffect(() => {
@@ -107,7 +112,16 @@ export function LGUFieldView() {
     return <div className="p-8 text-center text-gray-500">{error ?? 'Loading...'}</div>
   }
 
-  const map = (
+  const isStaff = profile?.role === 'lgu_staff' && profile.is_active
+  const hasPin = field.latitude != null
+  const map = editing ? (
+    <div className="mt-4">
+      {editing === 'pin'
+        ? <PinEditor field={field} onSaved={(updated) => { setField(updated); setEditing(null) }} />
+        : <BoundaryDrawer fieldId={fieldId} initialPoints={field.polygon_coords ?? []} onSaved={(updated) => { setField(updated); setEditing(null) }} />}
+      <button type="button" onClick={() => setEditing(null)} className="mt-2 rounded border px-3 py-2 text-sm hover:bg-gray-50">Cancel</button>
+    </div>
+  ) : (
     <div className="mt-4">
       {/* In map-first mode the popup's "View details" opens this page again without the state, showing the details. */}
       <MapView fields={[field]} boundaryPoints={field.polygon_coords ?? []} size={mapFirst ? 'fit' : 'default'} fieldLinkBase={mapFirst ? '/lgu/fields' : null} openPopup={mapFirst} />
@@ -148,7 +162,7 @@ export function LGUFieldView() {
         <div>
           <h1 className="text-2xl font-semibold text-green-800">{field.field_name}</h1>
           <p className="text-sm text-gray-600">
-            {field.purok ?? '—'} · Crop status: {FIELD_STATUS_LABELS[field.field_status] ?? field.field_status}
+            {field.purok ?? '—'} · Field status: {FIELD_STATUS_LABELS[field.field_status] ?? field.field_status}
             {field.area_hectares != null && ` · ${field.area_hectares} ha`}
           </p>
         </div>
@@ -177,11 +191,11 @@ export function LGUFieldView() {
                 ['Date planted', field.planting_date],
                 ['Estimated harvest', field.expected_harvest],
                 ['Inbred / Hybrid', SEED_TYPES.find((type) => type.value === field.seed_type)?.label],
-                ['Crop status', FIELD_STATUS_LABELS[field.field_status] ?? field.field_status],
-                ['Crop variety', field.crop_variety],
+                ['Field status', FIELD_STATUS_LABELS[field.field_status] ?? field.field_status],
+                ['Crop variety', varietyLabel(field)],
                 ['Soil type', field.soil_type],
                 ['Irrigation type', field.irrigation_type],
-                ['GPS coordinates', `${field.latitude}, ${field.longitude}`],
+                ['GPS coordinates', hasPin ? `${field.latitude}, ${field.longitude}` : 'Not set yet. Add the pin below.'],
               ].map(([label, value]) => (
                 <div key={label} className="min-w-0">
                   <dt className="text-gray-500">{label}</dt>
@@ -199,7 +213,7 @@ export function LGUFieldView() {
                 Your note to the farmer: {field.review_note}
               </p>
             )}
-            {!field.is_verified && profile?.role === 'lgu_staff' && profile.is_active && (
+            {!field.is_verified && isStaff && (
               <textarea
                 aria-label="Note to farmer"
                 placeholder="Note to farmer (required to reject or request correction)"
@@ -209,12 +223,12 @@ export function LGUFieldView() {
               />
             )}
             <div className="mt-3 flex flex-wrap gap-2">
-              {!field.is_verified && profile?.role === 'lgu_staff' && profile.is_active && (
+              {!field.is_verified && isStaff && (
                 <>
                   <button
                     type="button"
                     onClick={() => setConfirming('approved')}
-                    disabled={approving || refreshing || returning}
+                    disabled={approving || refreshing || returning || !hasPin}
                     className="rounded bg-green-700 px-3 py-2 text-sm text-white hover:bg-green-600 disabled:opacity-50"
                   >
                     {approving ? 'Approving...' : 'Approve for Community'}
@@ -241,9 +255,17 @@ export function LGUFieldView() {
                 {refreshing ? 'Refreshing...' : 'Refresh Details'}
               </button>
             </div>
+            {!field.is_verified && isStaff && !hasPin && <p className="mt-2 text-sm text-amber-700">Set the field's pin on the map before approving it.</p>}
           </section>
 
           {map}
+          {isStaff && !editing && (
+            <div className="mt-2 flex flex-wrap items-center gap-2">
+              <button type="button" onClick={() => setEditing('pin')} className="tb-btn">{hasPin ? 'Move pin' : 'Set pin on map'}</button>
+              <button type="button" onClick={() => setEditing('boundary')} className="tb-btn">{field.polygon_coords ? 'Redraw boundary' : 'Draw boundary'}</button>
+              {field.is_verified && <span className="text-sm text-gray-600">Changing the location returns this field to pending review.</span>}
+            </div>
+          )}
 
           <section className="mt-6 rounded border p-4">
             <h2 className="mb-2 text-lg font-medium">Crop Cycles</h2>
@@ -261,6 +283,7 @@ export function LGUFieldView() {
 
           <section className="mt-6 rounded border p-4">
             <h2 className="mb-2 text-lg font-medium">Photos, 360° &amp; Video</h2>
+            {isStaff && <MediaUpload fieldId={fieldId} onUploaded={(m) => setMedia((prev) => [m, ...prev])} />}
             <MediaGallery media={media} />
           </section>
 

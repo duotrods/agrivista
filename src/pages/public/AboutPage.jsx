@@ -7,7 +7,7 @@ import { PHOTOS, STEPS } from './publicData'
 const AUDIENCES = [
   { icon: 'users', tone: 'green', title: 'For farmers', points: ['Register your rice fields with location, boundary and area.', 'Keep your crop stage up to date and send monitoring reports.', 'See where each field stands with the LGU.'] },
   { icon: 'approved', tone: 'blue', title: 'For LGU staff', points: ['Review and approve newly registered and updated fields.', 'Validate monitoring reports from farmers.', 'Get summaries of fields, crops and harvests.'] },
-  { icon: 'map', tone: 'amber', title: 'For the community', points: ['Explore approved fields on a public map.', 'See statistics and crop status across the barangay.', 'No personal details are ever shown.'] },
+  { icon: 'map', tone: 'amber', title: 'For the community', points: ['Explore approved fields on a public map.', 'See statistics and field status across the barangay.', 'No personal details are ever shown.'] },
 ]
 
 export function AboutPage() {

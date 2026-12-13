@@ -73,13 +73,13 @@ export function LGUDashboard() {
           ['Reports awaiting validation', awaitingCount],
         ] },
         { title: 'Fields by purok', head: ['Purok', 'Fields'], rows: tallyBy('purok').sort(([a], [b]) => a.localeCompare(b)) },
-        { title: 'Status distribution', head: ['Crop status', 'Fields'], rows: FIELD_STATUSES.map((s) => [FIELD_STATUS_LABELS[s], count(s)]) },
+        { title: 'Status distribution', head: ['Field status', 'Fields'], rows: FIELD_STATUSES.map((s) => [FIELD_STATUS_LABELS[s], count(s)]) },
         { title: 'Field conditions', note: 'Latest report per field', head: ['Condition', 'Fields'], rows: conditionCounts(periodReports).map((c) => [c.label, c.value]) },
-        { title: 'Recent monitoring reports', head: ['Date', 'Field', 'Farmer', 'Crop status', 'Condition', 'Observation'], rows: periodReports.slice(0, 10).map((r) => [
+        { title: 'Recent monitoring reports', head: ['Date', 'Field', 'Farmer', 'Field status', 'Condition', 'Observation'], rows: periodReports.slice(0, 10).map((r) => [
           new Date(r.report_date ?? r.created_at).toLocaleDateString(),
           r.field?.field_name ?? 'Unknown field',
           r.submitter?.full_name ?? 'Unknown farmer',
-          r.crop_status ? (FIELD_STATUS_LABELS[r.crop_status] ?? r.crop_status) : '',
+          r.field_status ? (FIELD_STATUS_LABELS[r.field_status] ?? r.field_status) : '',
           r.field_condition ? label(r.field_condition) : '',
           r.summary,
         ]) },
@@ -141,7 +141,7 @@ export function LGUDashboard() {
                 <Link to={`/lgu/fields/${r.field_id}`} className="dash-list-title">{r.field?.field_name ?? 'Unknown field'}</Link>
                 <span className="dash-list-meta"> · {r.submitter?.full_name ?? 'Unknown farmer'} · {new Date(r.report_date ?? r.created_at).toLocaleDateString()}</span>
                 <p className="dash-list-meta mt-0.5 truncate">
-                  {[r.crop_status && (FIELD_STATUS_LABELS[r.crop_status] ?? r.crop_status), r.field_condition && label(r.field_condition), r.summary].filter(Boolean).join(' · ')}
+                  {[r.field_status && (FIELD_STATUS_LABELS[r.field_status] ?? r.field_status), r.field_condition && label(r.field_condition), r.summary].filter(Boolean).join(' · ')}
                 </p>
               </li>
             ))}

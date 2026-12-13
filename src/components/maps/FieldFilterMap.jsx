@@ -12,7 +12,7 @@ export function FieldFilterMap({ fields, fieldLinkBase }) {
   const visible = useMemo(() => {
     const term = search.trim().toLowerCase()
     return fields.filter((f) => (!purok || f.purok === purok) && (!status || f.field_status === status)
-      && (!term || [f.field_name, f.farmer?.full_name, f.purok, f.crop_variety].some((v) => v?.toLowerCase().includes(term))))
+      && (!term || [f.field_name, f.farmer?.full_name, f.purok, f.crop_variety, f.crop_variety_other].some((v) => v?.toLowerCase().includes(term))))
   }, [fields, search, purok, status])
 
   return (
@@ -30,8 +30,8 @@ export function FieldFilterMap({ fields, fieldLinkBase }) {
           </Select>
         </div>
         <div className="tb-group">
-          <Select aria-label="Filter by crop status" value={status} onChange={(e) => setStatus(e.target.value)} className="tb-select">
-            <option value="">All crop statuses</option>
+          <Select aria-label="Filter by field status" value={status} onChange={(e) => setStatus(e.target.value)} className="tb-select">
+            <option value="">All field statuses</option>
             {FIELD_STATUSES.map((s) => <option key={s} value={s}>{FIELD_STATUS_LABELS[s]}</option>)}
           </Select>
         </div>

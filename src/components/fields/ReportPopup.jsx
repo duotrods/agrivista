@@ -2,6 +2,7 @@ import { Drawer } from '../common/Drawer'
 import { ToolbarIcon } from '../dashboard/ToolbarIcon'
 import { FIELD_STATUS_LABELS } from '../../lib/constants'
 import { CONDITIONS } from '../../lib/fieldConditions'
+import { varietyLabel } from '../../lib/helpers'
 
 const date = (value) => new Date(value).toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' })
 
@@ -17,10 +18,10 @@ export function ReportPopup({ report, error, validating, onValidate, onReject, o
     ['pin', 'Purok', report.field?.purok],
     ['calendar', 'Report date', date(report.report_date ?? report.created_at)],
     ['clock', 'Submitted on', date(report.created_at)],
-    ['sprout', 'Crop status', FIELD_STATUS_LABELS[report.crop_status] ?? report.crop_status],
+    ['sprout', 'Field status', FIELD_STATUS_LABELS[report.field_status] ?? report.field_status],
     ['pulse', 'Field condition', condition && <><span className="mr-1.5 inline-block h-2 w-2 rounded-full" style={{ background: conditionColor }} />{condition}</>],
     ['area', 'Area', report.field?.area_hectares != null && `${report.field.area_hectares} ha`],
-    ['grain', 'Crop variety', report.field?.crop_variety],
+    ['grain', 'Crop variety', varietyLabel(report.field)],
   ]
 
   return (

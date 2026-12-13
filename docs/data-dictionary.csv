@@ -57,7 +57,7 @@ field_reports,id,uuid,PK,No,gen_random_uuid(),Unique report id.
 field_reports,field_id,uuid,FK,No,—,Field the report is about. References rice_fields(id); deleted with the field.
 field_reports,submitted_by,uuid,FK,Yes,—,Farmer who sent it. References profiles(id); cleared if that user is deleted.
 field_reports,report_date,date,,Yes,—,Date the report covers.
-field_reports,crop_status,text,,Yes,—,"Crop stage reported. Allowed: fallow, land_prep, planted, growing, harvested."
+field_reports,field_status,text,,Yes,—,"Crop stage reported. Allowed: fallow, land_prep, planted, growing, harvested."
 field_reports,field_condition,text,,Yes,—,"Condition of the field. Allowed: healthy, pest_affected, diseased, drought_stressed."
 field_reports,summary,text,,No,—,The farmer's observation.
 field_reports,harvest_info,text,,Yes,—,Optional harvest information.

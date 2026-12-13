@@ -61,8 +61,8 @@ export function RiceFields() {
           <option value="">All puroks</option>
           {PUROKS.map((p) => <option key={p} value={p}>{p}</option>)}
         </Select>
-        <Select aria-label="Filter by crop status" value={status} onChange={(e) => setStatus(e.target.value)} className="rounded border px-3 py-2 text-sm">
-          <option value="">All crop statuses</option>
+        <Select aria-label="Filter by field status" value={status} onChange={(e) => setStatus(e.target.value)} className="rounded border px-3 py-2 text-sm">
+          <option value="">All field statuses</option>
           {FIELD_STATUSES.map((s) => <option key={s} value={s}>{FIELD_STATUS_LABELS[s]}</option>)}
         </Select>
         <Select aria-label="Filter by review status" value={review} onChange={(e) => setReview(e.target.value)} className="rounded border px-3 py-2 text-sm">
@@ -105,7 +105,7 @@ export function RiceFields() {
         <div className="overflow-x-auto rounded border">
           <table className="responsive-table w-full text-left text-sm">
             <thead className="bg-gray-50">
-              <tr><th className="p-2">Field</th><th className="p-2">Farmer</th><th className="p-2">Purok</th><th className="p-2">Crop status</th><th className="p-2">Area</th><th className="p-2">Review</th></tr>
+              <tr><th className="p-2">Field</th><th className="p-2">Farmer</th><th className="p-2">Purok</th><th className="p-2">Field status</th><th className="p-2">Area</th><th className="p-2">Review</th></tr>
             </thead>
             <tbody>
               {visible.map((field) => {
@@ -115,7 +115,7 @@ export function RiceFields() {
                     <td data-label="Field" className="p-2"><Link to={`/lgu/fields/${field.id}`} state={MAP_FIRST} className="text-green-700 hover:underline">{field.field_name}</Link></td>
                     <td data-label="Farmer" className="p-2">{field.farmer?.full_name ?? 'Unknown farmer'}</td>
                     <td data-label="Purok" className="p-2">{field.purok ?? '—'}</td>
-                    <td data-label="Crop status" className="p-2">{FIELD_STATUS_LABELS[field.field_status] ?? field.field_status}</td>
+                    <td data-label="Field status" className="p-2">{FIELD_STATUS_LABELS[field.field_status] ?? field.field_status}</td>
                     <td data-label="Area" className="p-2">{field.area_hectares != null ? `${field.area_hectares} ha` : '—'}</td>
                     <td data-label="Review" className="p-2"><span className={`rounded px-2 py-0.5 text-xs ${tone}`}>{text}</span></td>
                   </tr>

@@ -3,7 +3,7 @@
 --
 -- Run it once in the Supabase SQL Editor. It is not meant to be re-run on a project that
 -- already has the tables (some policies are created without a "drop if exists").
--- Includes 27 migrations: 0001_phase0_schema.sql to 0027_report_rejection.sql.
+-- Includes 30 migrations: 0001_phase0_schema.sql to 0030_report_field_status.sql.
 
 -- ============================================================
 -- 0001_phase0_schema.sql
@@ -1481,3 +1481,52 @@ alter table public.field_reports drop constraint if exists field_reports_rejecti
 alter table public.field_reports
   add constraint field_reports_rejection_note
   check (status <> 'rejected' or nullif(btrim(review_note), '') is not null);
+
+-- ============================================================
+-- 0028_staff_set_field_location.sql
+-- ============================================================
+-- Farmers register a field without a map pin; LGU staff set the pin and boundary.
+-- A field may therefore exist without coordinates, but it cannot be approved
+-- (and so cannot reach Community or the public map) until staff have pinned it.
+
+alter table public.rice_fields
+  alter column latitude drop not null,
+  alter column longitude drop not null;
+
+alter table public.rice_fields
+  drop constraint if exists rice_fields_approved_needs_location;
+alter table public.rice_fields
+  add constraint rice_fields_approved_needs_location
+  check (not is_verified or (latitude is not null and longitude is not null));
+
+-- ============================================================
+-- 0029_crop_variety_other.sql
+-- ============================================================
+-- When a farmer picks "Other" as the crop variety, the variety they typed is kept here.
+-- crop_variety itself stays "Other", so charts and counts keep grouping those fields together.
+
+alter table public.rice_fields
+  add column if not exists crop_variety_other text;
+
+alter table public.rice_fields
+  drop constraint if exists rice_fields_crop_variety_other_length;
+alter table public.rice_fields
+  add constraint rice_fields_crop_variety_other_length
+  check (crop_variety_other is null or char_length(crop_variety_other) <= 100);
+
+-- ============================================================
+-- 0030_report_field_status.sql
+-- ============================================================
+-- Monitoring reports call the crop stage "field status", the term used throughout the app.
+-- Renames field_reports.crop_status to field_status. Safe to run twice.
+
+do $$
+begin
+  if exists (
+    select 1 from information_schema.columns
+    where table_schema = 'public' and table_name = 'field_reports' and column_name = 'crop_status'
+  ) then
+    alter table public.field_reports rename column crop_status to field_status;
+    alter table public.field_reports rename constraint field_reports_crop_status_check to field_reports_field_status_check;
+  end if;
+end $$;

@@ -41,7 +41,7 @@ export function seed() {
     ],
     field_reports: [{
       id: IDS.report, field_id: IDS.fieldApproved, submitted_by: IDS.farmer, summary: 'Growing well, no pests seen',
-      status: 'submitted', report_date: month.slice(0, 10), crop_status: 'planted', field_condition: 'healthy',
+      status: 'submitted', report_date: month.slice(0, 10), field_status: 'planted', field_condition: 'healthy',
       harvest_info: null, photo_url: null, reviewed_by: null, reviewed_at: null, created_at: month,
       field: { field_name: 'Palayan sa Taas', purok: 'Purok Malinawon' }, submitter: { full_name: 'Fe Farmer' },
     }],

@@ -28,7 +28,7 @@ const VerifyFields = lazy(() => import('./pages/lgu/VerifyFields').then((m) => (
 const Notifications = lazy(() => import('./pages/Notifications').then((m) => ({ default: m.Notifications })))
 const ManageUsers = lazy(() => import('./pages/admin/ManageUsers').then((m) => ({ default: m.ManageUsers })))
 const AboutPage = lazy(() => import('./pages/public/AboutPage').then((m) => ({ default: m.AboutPage })))
-const CropStatusPage = lazy(() => import('./pages/public/CropStatusPage').then((m) => ({ default: m.CropStatusPage })))
+const FieldStatusPage = lazy(() => import('./pages/public/FieldStatusPage').then((m) => ({ default: m.FieldStatusPage })))
 const PublicMapPage = lazy(() => import('./pages/public/PublicMapPage').then((m) => ({ default: m.PublicMapPage })))
 const StatisticsPage = lazy(() => import('./pages/public/StatisticsPage').then((m) => ({ default: m.StatisticsPage })))
 
@@ -46,7 +46,8 @@ function App() {
         <Route path="/" element={<RootRoute />} />
         <Route path="/map" element={<PublicMapPage />} />
         <Route path="/statistics" element={<StatisticsPage />} />
-        <Route path="/crop-status" element={<CropStatusPage />} />
+        <Route path="/field-status" element={<FieldStatusPage />} />
+        <Route path="/crop-status" element={<Navigate to="/field-status" replace />} />
         <Route path="/about" element={<AboutPage />} />
         <Route path="/public" element={<Navigate to="/statistics" replace />} />
         <Route

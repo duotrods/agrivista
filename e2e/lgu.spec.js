@@ -103,16 +103,49 @@ test.describe('LGU staff', () => {
     await expect.poll(() => backend.writes.find((w) => w.table === 'notifications' && w.body.title === 'Field rejected')?.body.type).toBe('warning')
   })
 
-  test('the LGU view of a field cannot upload photos or add notes', async ({ page }) => {
+  test('LGU staff upload field photos, but cannot add notes', async ({ page }) => {
     await page.goto(`/lgu/fields/${IDS.fieldApproved}`)
     await expect(page.getByRole('heading', { name: 'Photos, 360° & Video' })).toBeVisible()
-    await expect(page.getByText('Upload Photo')).toHaveCount(0)
+    await page.locator('label', { hasText: 'Upload Photo' }).locator('input[type=file]').setInputFiles({ name: 'field.png', mimeType: 'image/png', buffer: Buffer.from(PIXEL.split(',')[1], 'base64') })
+    await expect.poll(() => backend.writes.find((w) => w.table === 'field_media')?.body).toMatchObject({ field_id: IDS.fieldApproved, media_type: 'photo', uploaded_by: IDS.lgu })
     await expect(page.getByPlaceholder('Add a note or remark...')).toHaveCount(0)
     await expect(page.getByRole('button', { name: 'Add Note' })).toHaveCount(0)
     // Report photos are visible inline, not as a link.
     const reports = page.locator('section', { hasText: 'Monitoring Reports' })
     await expect(reports.getByAltText('Report photo')).toBeVisible()
     await expect(reports.getByText('View photo')).toHaveCount(0)
+  })
+
+  test('a field with no pin cannot be approved until staff set it on the map', async ({ page }) => {
+    const data = seed()
+    Object.assign(data.rice_fields.find((f) => f.id === IDS.fieldPending), { latitude: null, longitude: null })
+    backend = await mockSupabase(page, { as: 'lgu', overrides: data })
+    await page.goto(`/lgu/fields/${IDS.fieldPending}`)
+    await expect(page.getByRole('button', { name: 'Approve for Community' })).toBeDisabled()
+    await expect(page.getByText("Set the field's pin on the map before approving it.")).toBeVisible()
+
+    await page.getByRole('button', { name: 'Set pin on map' }).click()
+    await expect(page.getByRole('button', { name: 'Save Pin' })).toBeDisabled()
+    await page.locator('.leaflet-container').click({ position: { x: 200, y: 180 } })
+    await page.getByRole('button', { name: 'Save Pin' }).click()
+    await expect.poll(() => backend.writes.find((w) => w.method === 'PATCH' && w.table === 'rice_fields')?.body).toMatchObject({ latitude: expect.any(Number), longitude: expect.any(Number) })
+    await expect(page.getByRole('button', { name: 'Approve for Community' })).toBeEnabled()
+  })
+
+  test('staff can draw a boundary by typing coordinates', async ({ page }) => {
+    await page.goto(`/lgu/fields/${IDS.fieldPending}`)
+    await page.getByRole('button', { name: 'Draw boundary' }).click()
+    const box = page.getByLabel('Or type the coordinates')
+    await box.fill('7.0731, 125.5986\n7.0731 125.5992\nnot a number')
+    await page.getByRole('button', { name: 'Add These Points' }).click()
+    await expect(page.getByText('Line 3 is not a valid')).toBeVisible()
+    await box.fill('7.0731, 125.5986\n7.0731, 125.5992\n7.0726, 125.5992\n7.0726, 125.5986')
+    await page.getByRole('button', { name: 'Add These Points' }).click()
+    await expect(page.getByRole('button', { name: /Add Point \(GPS\) — 4 so far/ })).toBeVisible()
+    await page.getByRole('button', { name: 'Save Boundary' }).click()
+    await expect.poll(() => backend.writes.find((w) => w.method === 'PATCH' && w.table === 'rice_fields')?.body.polygon_coords).toEqual([
+      { lat: 7.0731, lng: 125.5986 }, { lat: 7.0731, lng: 125.5992 }, { lat: 7.0726, lng: 125.5992 }, { lat: 7.0726, lng: 125.5986 },
+    ])
   })
 
   test('Back returns to the page the field was opened from', async ({ page }) => {

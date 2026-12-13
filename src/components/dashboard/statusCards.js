@@ -1,4 +1,4 @@
-// Icon, tone and short description for each crop status card.
+// Icon, tone and short description for each field status card.
 export const STATUS_CARDS = {
   fallow: { icon: 'area', tone: 'blue', description: 'Fields not yet in use.' },
   land_prep: { icon: 'fields', tone: 'amber', description: 'Being prepared for planting.' },

@@ -41,7 +41,7 @@ async function uploadReportPhoto(fieldId, file) {
   return supabase.storage.from('media').getPublicUrl(path).data.publicUrl
 }
 
-export async function submitReport({ fieldId, submittedBy, summary, reportDate, cropStatus, fieldCondition, harvestInfo, photoFile }) {
+export async function submitReport({ fieldId, submittedBy, summary, reportDate, fieldStatus, fieldCondition, harvestInfo, photoFile }) {
   const photoUrl = photoFile ? await uploadReportPhoto(fieldId, photoFile) : null
   const { data, error } = await supabase
     .from('field_reports')
@@ -50,7 +50,7 @@ export async function submitReport({ fieldId, submittedBy, summary, reportDate, 
       submitted_by: submittedBy,
       summary,
       report_date: reportDate || null,
-      crop_status: cropStatus || null,
+      field_status: fieldStatus || null,
       field_condition: fieldCondition || null,
       harvest_info: harvestInfo?.trim() || null,
       photo_url: photoUrl,
@@ -65,7 +65,7 @@ export async function submitReport({ fieldId, submittedBy, summary, reportDate, 
 export async function listAllReports() {
   const { data, error } = await supabase
     .from('field_reports')
-    .select('*, field:rice_fields(field_name, purok, area_hectares, crop_variety), submitter:profiles!submitted_by(full_name), reviewer:profiles!reviewed_by(full_name)')
+    .select('*, field:rice_fields(field_name, purok, area_hectares, crop_variety, crop_variety_other), submitter:profiles!submitted_by(full_name), reviewer:profiles!reviewed_by(full_name)')
     .order('created_at', { ascending: false })
   if (error) throw error
   return data

@@ -16,7 +16,7 @@ export function ReportForm({ fields = [], initialFieldId, formId, hideSubmit = f
   const { user } = useAuth()
   const [fieldId, setFieldId] = useState(initialFieldId ?? fields[0]?.id ?? '')
   const [reportDate, setReportDate] = useState(today())
-  const [cropStatus, setCropStatus] = useState(() => fields.find((f) => f.id === (initialFieldId ?? fields[0]?.id))?.field_status ?? '')
+  const [fieldStatus, setFieldStatus] = useState(() => fields.find((f) => f.id === (initialFieldId ?? fields[0]?.id))?.field_status ?? '')
   const [fieldCondition, setFieldCondition] = useState('')
   const [summary, setSummary] = useState('')
   const [harvestInfo, setHarvestInfo] = useState('')
@@ -36,12 +36,12 @@ export function ReportForm({ fields = [], initialFieldId, formId, hideSubmit = f
     setBusy(true)
     setError(null)
     try {
-      const report = await submitReport({ fieldId, submittedBy: user.id, summary, reportDate, cropStatus, fieldCondition, harvestInfo, photoFile })
-      // A different crop status in the report also moves the field to that stage.
+      const report = await submitReport({ fieldId, submittedBy: user.id, summary, reportDate, fieldStatus, fieldCondition, harvestInfo, photoFile })
+      // A different field status in the report also moves the field to that stage.
       let statusError = null
-      if (selectedField && cropStatus !== selectedField.field_status) {
+      if (selectedField && fieldStatus !== selectedField.field_status) {
         try {
-          await updateFieldStatus({ fieldId, changedBy: user.id, oldStatus: selectedField.field_status, newStatus: cropStatus, remarks: summary })
+          await updateFieldStatus({ fieldId, changedBy: user.id, oldStatus: selectedField.field_status, newStatus: fieldStatus, remarks: summary })
         } catch (err) {
           statusError = err.message
         }
@@ -58,7 +58,7 @@ export function ReportForm({ fields = [], initialFieldId, formId, hideSubmit = f
       <div className="form-grid" style={{ marginBottom: 0 }}>
         <div className="form-field form-span">
           <span>Field<Req /></span>
-          <Select aria-label="Field" value={fieldId} onChange={(e) => { setFieldId(e.target.value); setCropStatus(fields.find((f) => f.id === e.target.value)?.field_status ?? '') }} required className="rounded border px-3 py-2 text-sm">
+          <Select aria-label="Field" value={fieldId} onChange={(e) => { setFieldId(e.target.value); setFieldStatus(fields.find((f) => f.id === e.target.value)?.field_status ?? '') }} required className="rounded border px-3 py-2 text-sm">
             <option value="" disabled>Select a field</option>
             {fields.map((f) => <option key={f.id} value={f.id}>{f.field_name}</option>)}
           </Select>
@@ -68,13 +68,13 @@ export function ReportForm({ fields = [], initialFieldId, formId, hideSubmit = f
           <input id="report-date" type="date" value={reportDate} max={today()} onChange={(e) => setReportDate(e.target.value)} required className="rounded border px-3 py-2 text-sm" />
         </div>
         <div className="form-field">
-          <span>Crop status<Req /></span>
-          <Select aria-label="Crop status" value={cropStatus} onChange={(e) => setCropStatus(e.target.value)} required className="rounded border px-3 py-2 text-sm">
-            <option value="" disabled>Select crop status</option>
+          <span>Field status<Req /></span>
+          <Select aria-label="Field status" value={fieldStatus} onChange={(e) => setFieldStatus(e.target.value)} required className="rounded border px-3 py-2 text-sm">
+            <option value="" disabled>Select field status</option>
             {FIELD_STATUSES.map((s) => <option key={s} value={s}>{FIELD_STATUS_LABELS[s]}</option>)}
           </Select>
-          {selectedField && cropStatus && cropStatus !== selectedField.field_status && (
-            <span className="form-hint">This also updates the field to {FIELD_STATUS_LABELS[cropStatus]} and sends it back to LGU review.</span>
+          {selectedField && fieldStatus && fieldStatus !== selectedField.field_status && (
+            <span className="form-hint">This also updates the field to {FIELD_STATUS_LABELS[fieldStatus]} and sends it back to LGU review.</span>
           )}
         </div>
         <div className="form-field form-span">

@@ -9,6 +9,7 @@ import {
   getFieldARCategory,
   harvestCountdown,
   projectGroundPolygon,
+  varietyLabel,
 } from '../../lib/helpers'
 import { FIELD_STATUS_LABELS } from '../../lib/constants'
 import { CONDITIONS, latestConditions } from '../../lib/fieldConditions'
@@ -21,7 +22,6 @@ const MAX_DISTANCE_M = 3000
 const ON_SITE_M = 30
 // Farther than this a boundary is only a sliver on the horizon, so a marker reads better.
 const OUTLINE_MAX_M = 300
-const OUTLINE_COLOR = '#1d9bf0'
 // Always listed in the summary, even at zero; other categories appear only when present.
 const MAIN_CATEGORIES = ['land_condition', 'newly_planted', 'growth_status', 'ready_for_harvest']
 
@@ -99,6 +99,7 @@ export function ARFieldView({ fields, linkBase = '/fields', onClose }) {
 
   const inRange = position
     ? fields
+        .filter((field) => field.latitude != null && field.longitude != null)
         .map((field) => {
           const target = { lat: field.latitude, lng: field.longitude }
           const distance = calculateDistanceMeters(position, target)
@@ -177,12 +178,13 @@ export function ARFieldView({ fields, linkBase = '/fields', onClose }) {
         </button>
         {position && (
           <ul className="flex flex-wrap justify-end gap-1.5" aria-label="Fields within 3 km">
-            {Object.entries(AR_CATEGORIES).map(([key, { label, color }]) => {
+            {Object.entries(AR_CATEGORIES).map(([key, { label, color, also }]) => {
               const count = inRange.filter((f) => f.category.key === key).length
               if (count === 0 && !MAIN_CATEGORIES.includes(key)) return null
               return (
                 <li key={key} className="flex items-center gap-1.5 rounded-full bg-black/60 px-2.5 py-1 text-xs text-white">
                   <span className="h-2 w-2 rounded-full" style={{ backgroundColor: color }} />
+                  {also && <span className="-ml-0.5 h-2 w-2 rounded-full" style={{ backgroundColor: also }} />}
                   {label}: {count}
                 </li>
               )
@@ -204,8 +206,8 @@ export function ARFieldView({ fields, linkBase = '/fields', onClose }) {
 
       {outlines.length > 0 && !needsPermission && (
         <svg className="pointer-events-none absolute inset-0" width={width} height={height} aria-hidden="true">
-          {outlines.filter((o) => o.onScreen).map(({ field, corners }) => (
-            <polygon key={field.id} data-field={field.id} points={corners.map((c) => c.join(',')).join(' ')} fill={OUTLINE_COLOR} fillOpacity="0.18" stroke={OUTLINE_COLOR} strokeWidth="4" strokeLinejoin="round" />
+          {outlines.filter((o) => o.onScreen).map(({ field, corners, category }) => (
+            <polygon key={field.id} data-field={field.id} points={corners.map((c) => c.join(',')).join(' ')} fill={category.color} fillOpacity="0.25" stroke={category.color} strokeWidth="4" strokeLinejoin="round" />
           ))}
         </svg>
       )}
@@ -244,7 +246,7 @@ export function ARFieldView({ fields, linkBase = '/fields', onClose }) {
           style={{ left: `${clamp(50 + (diff / HALF_FOV_DEG) * 50, 22, 78)}%`, top: `${markerTop + (i % 3) * 11}%`, zIndex: selected?.field.id === field.id ? 10 : 1, borderColor: category.color }}
         >
           <span className="max-w-full truncate text-sm font-medium">{field.field_name}</span>
-          <span className="rounded px-1.5 py-0.5 text-[0.625rem] font-medium" style={{ backgroundColor: category.color }}>
+          <span className="rounded px-1.5 py-0.5 text-[0.625rem] font-medium" style={{ backgroundColor: category.color, color: category.ink }}>
             {category.label}
           </span>
           <span className="text-xs text-white/80">{FIELD_STATUS_LABELS[field.field_status] ?? 'No status'} · {formatDistance(distance)}</span>
@@ -258,7 +260,7 @@ export function ARFieldView({ fields, linkBase = '/fields', onClose }) {
               <h2 className="truncate text-base font-semibold">{selected.field.field_name}</h2>
               <p className="text-xs text-white/70">{[selected.field.purok, formatDistance(selected.distance)].filter(Boolean).join(' · ')}</p>
             </div>
-            <span className="shrink-0 rounded px-2 py-1 text-xs font-medium" style={{ backgroundColor: selected.category.color }}>
+            <span className="shrink-0 rounded px-2 py-1 text-xs font-medium" style={{ backgroundColor: selected.category.color, color: selected.category.ink }}>
               {selected.category.label}
             </span>
           </div>
@@ -279,7 +281,7 @@ export function ARFieldView({ fields, linkBase = '/fields', onClose }) {
                   ['Soil type', selected.field.soil_type],
                   ['Irrigation', selected.field.irrigation_type],
                   ['Area', selected.field.area_hectares != null && `${selected.field.area_hectares} ha`],
-                  ['Crop variety', selected.field.crop_variety],
+                  ['Crop variety', varietyLabel(selected.field)],
                 ].map(([name, value]) => (
                   <div key={name}>
                     <dt className="text-white/60">{name}</dt>

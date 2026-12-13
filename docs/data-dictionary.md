@@ -9,9 +9,9 @@ Describes every table and column in the Supabase (PostgreSQL) database, built fr
 | Table | Purpose |
 |---|---|
 | [profiles](#profiles) | One row per user account (farmer, LGU staff or admin). Created automatically when someone signs up through Supabase Auth. |
-| [rice_fields](#rice_fields) | A registered rice field with its location, details, crop status and LGU review state. The main record of the system. |
+| [rice_fields](#rice_fields) | A registered rice field with its location, details, field status and LGU review state. The main record of the system. |
 | [field_media](#field_media) | Photos, 360° panoramas, drone photos and videos uploaded for a field. The files live in Supabase Storage; this table holds the links. |
-| [field_status_logs](#field_status_logs) | History of crop-status changes for a field. |
+| [field_status_logs](#field_status_logs) | History of field-status changes for a field. |
 | [field_notes](#field_notes) | Notes or remarks written on a field, optionally private to the author. |
 | [field_reports](#field_reports) | Monitoring reports that farmers send to the LGU for review. |
 | [crop_cycles](#crop_cycles) | A planting season for a field, from planting to harvest. |
@@ -38,7 +38,7 @@ One row per user account (farmer, LGU staff or admin). Created automatically whe
 
 ## rice_fields
 
-A registered rice field with its location, details, crop status and LGU review state. The main record of the system.
+A registered rice field with its location, details, field status and LGU review state. The main record of the system.
 
 | Column | Data type | Key | Null? | Default | Description |
 |---|---|---|---|---|---|
@@ -85,7 +85,7 @@ Photos, 360° panoramas, drone photos and videos uploaded for a field. The files
 
 ## field_status_logs
 
-History of crop-status changes for a field.
+History of field-status changes for a field.
 
 | Column | Data type | Key | Null? | Default | Description |
 |---|---|---|---|---|---|
@@ -120,7 +120,7 @@ Monitoring reports that farmers send to the LGU for review.
 | `field_id` | uuid | FK | No | — | Field the report is about. References rice_fields(id); deleted with the field. |
 | `submitted_by` | uuid | FK | Yes | — | Farmer who sent it. References profiles(id); cleared if that user is deleted. |
 | `report_date` | date |  | Yes | — | Date the report covers. |
-| `crop_status` | text |  | Yes | — | Crop stage reported. Allowed: fallow, land_prep, planted, growing, harvested. |
+| `field_status` | text |  | Yes | — | Crop stage reported. Allowed: fallow, land_prep, planted, growing, harvested. |
 | `field_condition` | text |  | Yes | — | Condition of the field. Allowed: healthy, pest_affected, diseased, drought_stressed. |
 | `summary` | text |  | No | — | The farmer's observation. |
 | `harvest_info` | text |  | Yes | — | Optional harvest information. |
@@ -235,7 +235,7 @@ These enforce the rules in the database itself, so they apply even if someone by
 | `notify_lgu_staff` | Function | Inserts one notification for each active LGU staff account. |
 | `create_harvest_reminders` | Function (RPC) | Creates harvest reminders for a farmer's fields due within 14 days, at most one per field every 14 days. |
 | `is_lgu_staff / is_admin` | Function | Return true when the signed-in user is an active LGU staff member or an admin. Used by the security rules. |
-| `get_public_field_stats` | Function (public) | Counts of approved fields by purok and crop status, with no personal data. |
+| `get_public_field_stats` | Function (public) | Counts of approved fields by purok and field status, with no personal data. |
 | `get_public_fields` | Function (public) | Approved fields for the public map with no ids or names, and coordinates rounded to about 100 meters. |
 | `admin_list_lgu_accounts` | Function (admin) | Lists LGU staff accounts for the approval page. |
 | `admin_list_users / admin_delete_user` | Function (admin) | Lists every account, and permanently deletes one. |

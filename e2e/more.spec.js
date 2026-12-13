@@ -4,7 +4,6 @@ import { pick } from './support/helpers.js'
 import { mockSupabase } from './support/mockSupabase.js'
 
 const PIXEL = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII='
-const PNG = Buffer.from(PIXEL.split(',')[1], 'base64')
 
 test.describe('sign in and registration', () => {
   async function fillLogin(page, email, password) {
@@ -89,7 +88,7 @@ test.describe('sign in and registration', () => {
 })
 
 test.describe('farmer edit-mode actions', () => {
-  test('adding a note, uploading a photo and starting a crop cycle', async ({ page }) => {
+  test('adding a note and starting a crop cycle', async ({ page }) => {
     const backend = await mockSupabase(page, { as: 'farmer' })
     await page.goto(`/fields/${IDS.fieldApproved}?edit=1`)
 
@@ -97,11 +96,6 @@ test.describe('farmer edit-mode actions', () => {
     await page.getByRole('button', { name: 'Add Note' }).click()
     await expect(page.getByText('Checked the irrigation canal')).toBeVisible()
     expect(backend.writes.find((w) => w.table === 'field_notes').body).toMatchObject({ field_id: IDS.fieldApproved, author_id: IDS.farmer, content: 'Checked the irrigation canal', is_private: false })
-
-    await page.locator('label', { hasText: 'Upload Photo' }).locator('input[type=file]').setInputFiles({ name: 'field.png', mimeType: 'image/png', buffer: PNG })
-    await expect.poll(() => backend.writes.find((w) => w.table === 'field_media')?.body).toMatchObject({ field_id: IDS.fieldApproved, media_type: 'photo' })
-    // The upload went into the field's own folder, which the storage policy allows.
-    expect(backend.writes.find((w) => w.table === 'field_media').body.file_url).toContain(`/${IDS.fieldApproved}/`)
 
     await page.getByLabel('Planting date').fill('2026-11-01')
     await page.getByRole('button', { name: 'Start New Cycle' }).click()

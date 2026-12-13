@@ -40,7 +40,7 @@ export function MyFields() {
         {fields.length > 0 && (
           <table className="dash-table is-text responsive-table">
             <thead>
-              <tr><th>Field</th><th>Purok</th><th>Crop status</th><th>Area</th><th>Review</th><th className="cell-actions">Actions</th></tr>
+              <tr><th>Field</th><th>Purok</th><th>Field status</th><th>Area</th><th>Review</th><th className="cell-actions">Actions</th></tr>
             </thead>
             <tbody>
               {fields.map((field) => {
@@ -49,7 +49,7 @@ export function MyFields() {
                   <tr key={field.id}>
                     <td data-label="Field"><Link to={`/fields/${field.id}`} className="dash-list-title">{field.field_name}</Link></td>
                     <td data-label="Purok">{field.purok ?? 'Not set'}</td>
-                    <td data-label="Crop status">{FIELD_STATUS_LABELS[field.field_status] ?? field.field_status}</td>
+                    <td data-label="Field status">{FIELD_STATUS_LABELS[field.field_status] ?? field.field_status}</td>
                     <td data-label="Area">{field.area_hectares != null ? `${field.area_hectares} ha` : '—'}</td>
                     <td data-label="Review"><span className={`rounded px-2 py-0.5 text-xs ${tone}`}>{text}</span></td>
                     <td data-label="Actions" className="cell-actions">

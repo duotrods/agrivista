@@ -15,14 +15,14 @@ A Progressive Web App for rice field identification and monitoring in Banaybanay
 ## Features
 
 - **Auth & roles** — email/password signup with Farmer or LGU Staff roles. New LGU Staff accounts require approval from an existing LGU staff member before they can log in.
-- **Field management** — register a field with GPS ("Use My Location"), owner and maintainer names, area in hectares, planting and estimated harvest dates, Inbred/Hybrid seed type, and crop status. Edit these details, draw field boundaries with GPS taps or map clicks, and track status history alongside crop/soil/irrigation metadata.
+- **Field management** — register a field with GPS ("Use My Location"), owner and maintainer names, area in hectares, planting and estimated harvest dates, Inbred/Hybrid seed type, and field status. Edit these details, draw field boundaries with GPS taps or map clicks, and track status history alongside crop/soil/irrigation metadata.
 - **Media** — upload photos, 360° panoramas (viewable in-browser), and videos per field.
 - **Crop cycles** — track planting seasons, log periodic growth/health observations, record harvest yield.
 - **Notes** — comments on a field, optionally private to the author.
-- **LGU oversight** — review submitted field information, filter pending approvals, and approve fields for Community. Changes to field details, crop status, or boundaries require approval again. The database prevents self-approval and the review screen rejects outdated records.
+- **LGU oversight** — review submitted field information, filter pending approvals, and approve fields for Community. Changes to field details, field status, or boundaries require approval again. The database prevents self-approval and the review screen rejects outdated records.
 - **Notifications** — in-app bell notifies farmers when their field is approved.
 - **Admin** — enable/disable user accounts, activity log, system settings.
-- **Public view** — `/` (Home), `/map`, `/statistics`, `/crop-status` and `/about` need no login. They show only LGU-approved fields, anonymised (no names, owners or ids; coordinates rounded to ~100 m), enforced by the database.
+- **Public view** — `/` (Home), `/map`, `/statistics`, `/field-status` and `/about` need no login. They show only LGU-approved fields, anonymised (no names, owners or ids; coordinates rounded to ~100 m), enforced by the database.
 
 ## Local Setup
 
