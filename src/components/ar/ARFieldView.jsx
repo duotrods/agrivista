@@ -188,7 +188,7 @@ export function ARFieldView({ fields, linkBase = '/fields', onClose }) {
           <ul className="flex flex-wrap justify-end gap-1.5" aria-label="Selected field">
             {[
               { dot: selected.badge.color, text: `Field status: ${selected.badge.label}` },
-              { text: `Land condition: ${conditionOf(selected.field.id)}` },
+              { text: `Field condition: ${conditionOf(selected.field.id)}` },
               selected.field.planting_date && { text: `${plantedLabel(selected.field.planting_date)}: ${selected.field.planting_date}` },
               selected.field.expected_harvest && (selected.ready
                 ? { dot: READY_BADGE.color, text: `Ready for harvest: est. ${selected.field.expected_harvest} (${harvestCountdown(selected.field.expected_harvest)})` }
@@ -275,13 +275,13 @@ export function ARFieldView({ fields, linkBase = '/fields', onClose }) {
               {selected.ready && <Badge badge={READY_BADGE} large />}
             </div>
           </div>
-          <p className="mt-2 text-xs">Condition: {conditionOf(selected.field.id)}</p>
+          <p className="mt-2 text-xs">Field condition: {conditionOf(selected.field.id)}</p>
           {showDetails && (
             <>
               <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 text-xs">
                 {[
                   ['Field status', <Badge key="status" badge={selected.badge} />],
-                  ['Land condition', conditionOf(selected.field.id)],
+                  ['Field condition', conditionOf(selected.field.id)],
                   [plantedLabel(selected.field.planting_date), selected.field.planting_date],
                   ['Estimated harvest', selected.field.expected_harvest && [
                     selected.field.expected_harvest,

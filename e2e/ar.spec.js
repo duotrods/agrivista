@@ -10,6 +10,7 @@ test.use({
   viewport: { width: 390, height: 844 },
 })
 
+const top0 = (ar) => ar.getByRole('list', { name: 'Selected field' })
 const inDays = (n) => new Date(Date.now() + n * 86400000).toLocaleDateString('en-CA')
 
 // One field for each overlay category, all due north of the viewer except the one underfoot.
@@ -18,7 +19,7 @@ function arData() {
   const base = data.rice_fields[0]
   const make = (id, name, status, north, extra = {}) => ({ ...base, id, field_name: name, field_status: status, latitude: HERE.latitude + north, longitude: HERE.longitude, expected_harvest: inDays(90), ...extra })
   data.rice_fields = [
-    make(IDS.fieldApproved, 'Here Field', 'growing', 0, { expected_harvest: inDays(5), soil_type: 'clay' }),
+    make(IDS.fieldApproved, 'Here Field', 'growing', 0, { expected_harvest: inDays(5), soil_type: 'clay', planting_date: inDays(17) }),
     make('f-fallow', 'Fallow Field', 'fallow', 0.002),
     make('f-new', 'New Field', 'planted', 0.004),
     make('f-grow', 'Growing Field', 'growing', 0.006),
@@ -52,12 +53,15 @@ test('AR shows each field with its own status badge, and the estimate for harves
     await expect(info.getByText(text).first()).toBeVisible()
   }
   await expect(info.getByText(/\(in 5 days\)/)).toBeVisible()
+  // A planting date still ahead is not worded in the past tense.
+  await expect(info.getByText('Date to be planted', { exact: true })).toBeVisible()
+  await expect(top0(ar).getByText(/Date to be planted: /)).toBeVisible()
   // The status badge uses the status colour (Growing = blue); Ready for harvest has its own.
   await expect(info.getByText('Growing', { exact: true }).first()).toHaveCSS('background-color', 'rgb(37, 99, 235)')
   await expect(info.getByText('Ready for harvest', { exact: true })).toHaveCSS('background-color', 'rgb(124, 58, 237)')
   // The top row describes the one selected field in words, not counts of nearby fields.
   const top = ar.getByRole('list', { name: 'Selected field' })
-  for (const text of ['Field status: Growing', 'Land condition: Healthy', /Ready for harvest: est\. .* \(in 5 days\)/]) await expect(top.getByText(text)).toBeVisible()
+  for (const text of ['Field status: Growing', 'Field condition: Healthy', /Ready for harvest: est\. .* \(in 5 days\)/]) await expect(top.getByText(text)).toBeVisible()
   await expect(top.getByText(/: \d+$/)).toHaveCount(0)
   await expect(info.getByText('Field status', { exact: true })).toBeVisible()
   expect(await ar.locator('video').evaluate((v) => v.srcObject?.active)).toBe(true)
@@ -88,7 +92,7 @@ test('AR shows each field with its own status badge, and the estimate for harves
 
   await ar.getByRole('button', { name: /New Field/ }).click()
   await expect(info.getByRole('heading', { name: 'New Field' })).toBeVisible()
-  await expect(info.getByText(/Condition: Not reported/)).toBeVisible()
+  await expect(info.getByText(/Field condition: Not reported/)).toBeVisible()
 
   // Facing south hides everything but the field underfoot.
   await face(page, 180)
@@ -126,5 +130,5 @@ test('AR text stays white in the night theme', async ({ page }) => {
   expect(await color(info.getByRole('heading', { name: 'Here Field' }))).toBe('rgb(255, 255, 255)')
   expect(await color(info.getByText('Soil type'))).not.toBe('rgb(24, 33, 28)')
   expect(await color(info.getByRole('button', { name: 'Open field' }))).toBe('rgb(255, 255, 255)')
-  expect(await color(info.getByText('Land condition'))).not.toBe('rgb(24, 33, 28)')
+  expect(await color(info.getByText('Field condition', { exact: true }))).not.toBe('rgb(24, 33, 28)')
 })
