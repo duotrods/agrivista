@@ -134,6 +134,14 @@ export const plantedLabel = (date) => (date && date > localToday() ? 'Date to be
 
 export const localToday = () => new Date(Date.now() - new Date().getTimezoneOffset() * LOCAL_DAY_MS).toISOString().slice(0, 10)
 
+/** The first harvest date allowed: one month after planting (31 January gives 28 February). */
+export function earliestHarvest(plantingDate) {
+  if (!plantingDate) return undefined
+  const [year, month, day] = plantingDate.split('-').map(Number)
+  const lastDay = new Date(Date.UTC(year, month + 1, 0)).getUTCDate()
+  return new Date(Date.UTC(year, month, Math.min(day, lastDay))).toISOString().slice(0, 10)
+}
+
 /**
  * Keeps date planted, estimated harvest and field status consistent: a crop cannot be planted, growing or
  * harvested before its planting date, and cannot be harvested before it is planted. Returns the fixed
@@ -145,9 +153,10 @@ export function reconcileDates({ plantingDate, expectedHarvest, status }) {
     status = 'land_prep'
     notes.push('Planting date is in the future, so field status is set to Land preparation.')
   }
-  if (plantingDate && expectedHarvest && expectedHarvest < plantingDate) {
+  // A year still being typed reads 0002, 0020, 0202: leave it alone until it is complete.
+  if (plantingDate && expectedHarvest && !expectedHarvest.startsWith('0') && expectedHarvest < earliestHarvest(plantingDate)) {
     expectedHarvest = ''
-    notes.push('Estimated harvest was cleared because it was before the date planted.')
+    notes.push('Estimated harvest was cleared because it must be at least one month after the planting date.')
   }
   return { expectedHarvest, status, note: notes.join(' ') }
 }

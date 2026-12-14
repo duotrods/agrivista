@@ -107,7 +107,6 @@ export function LGUDashboard() {
         <div className="toolbar">
           <PeriodFilter month={month} year={year} years={years} onMonth={setMonth} onYear={setYear} />
           <button type="button" onClick={() => setShowAR(true)} className="tb-btn"><ToolbarIcon name="ar" />View in AR</button>
-          <button type="button" onClick={() => window.print()} className="tb-btn"><ToolbarIcon name="print" />Print</button>
           <ExportMenu getDocument={buildDocument} />
         </div>
       </div>

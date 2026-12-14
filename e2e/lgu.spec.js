@@ -117,26 +117,28 @@ test.describe('LGU staff', () => {
     await expect(reports.getByText('View photo')).toHaveCount(0)
   })
 
-  test('a field with no pin cannot be approved until staff set it on the map', async ({ page }) => {
+  test('a field with no coordinates cannot be approved until staff add them', async ({ page }) => {
     const data = seed()
     Object.assign(data.rice_fields.find((f) => f.id === IDS.fieldPending), { latitude: null, longitude: null })
     backend = await mockSupabase(page, { as: 'lgu', overrides: data })
     await page.goto(`/lgu/fields/${IDS.fieldPending}`)
     await expect(page.getByRole('button', { name: 'Approve for Community' })).toBeDisabled()
-    await expect(page.getByText("Set the field's pin on the map before approving it.")).toBeVisible()
+    await expect(page.getByText("Add the field's coordinates before approving it.")).toBeVisible()
+    await expect(page.getByRole('button', { name: /pin/i })).toHaveCount(0)
 
-    await page.getByRole('button', { name: 'Set pin on map' }).click()
-    await expect(page.getByRole('button', { name: 'Save Pin' })).toBeDisabled()
-    await page.locator('.leaflet-container').click({ position: { x: 200, y: 180 } })
-    await page.getByRole('button', { name: 'Save Pin' }).click()
-    await expect.poll(() => backend.writes.find((w) => w.method === 'PATCH' && w.table === 'rice_fields')?.body).toMatchObject({ latitude: expect.any(Number), longitude: expect.any(Number) })
+    await page.getByRole('button', { name: 'Add coordinates' }).click()
+    await page.getByLabel('Type the coordinates').fill('7.0, 125.0\n7.0, 125.002\n7.002, 125.002\n7.002, 125.0')
+    await page.getByRole('button', { name: 'Add These Points' }).click()
+    await page.getByRole('button', { name: 'Save Boundary' }).click()
+    // The location is worked out from the corners.
+    await expect.poll(() => backend.writes.find((w) => w.method === 'PATCH' && w.table === 'rice_fields')?.body).toMatchObject({ latitude: 7.001, longitude: 125.001 })
     await expect(page.getByRole('button', { name: 'Approve for Community' })).toBeEnabled()
   })
 
   test('staff can draw a boundary by typing coordinates', async ({ page }) => {
     await page.goto(`/lgu/fields/${IDS.fieldPending}`)
-    await page.getByRole('button', { name: 'Draw boundary' }).click()
-    const box = page.getByLabel('Or type the coordinates')
+    await page.getByRole('button', { name: 'Add coordinates' }).click()
+    const box = page.getByLabel('Type the coordinates')
     await box.fill('7.0731, 125.5986\n7.0731 125.5992\nnot a number')
     await page.getByRole('button', { name: 'Add These Points' }).click()
     await expect(page.getByText('Line 3 is not a valid')).toBeVisible()

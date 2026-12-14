@@ -1,9 +1,9 @@
 import L from 'leaflet'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Circle, CircleMarker, MapContainer, Marker, Polygon, ScaleControl, TileLayer, useMap, useMapEvents } from 'react-leaflet'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Circle, CircleMarker, MapContainer, Polygon, ScaleControl, TileLayer, useMap } from 'react-leaflet'
 import { FIELD_STATUSES, FIELD_STATUS_COLORS, FIELD_STATUS_LABELS } from '../../lib/constants'
 import { BASE_LAYERS, DEFAULT_LAYER_ID, MAP_MAX_ZOOM } from '../../lib/mapLayers'
-import { FieldMarker, pinIcon } from './FieldMarker'
+import { FieldMarker } from './FieldMarker'
 
 // Barangay Caganganan, Banaybanay, Davao Oriental
 const DEFAULT_CENTER = [6.944854, 126.017437]
@@ -17,34 +17,7 @@ function loadLayerId() {
   return DEFAULT_LAYER_ID
 }
 
-// Recenters only when going from "no points" to "first point", so it doesn't
-// fight the user's pan/zoom while they're clicking additional points.
-function RecenterOnFirstPoint({ center, hasPoints }) {
-  const map = useMap()
-  const hadPoints = useRef(hasPoints)
-  const [lat, lng] = center
-  useEffect(() => {
-    if (hasPoints && !hadPoints.current) map.setView([lat, lng])
-    hadPoints.current = hasPoints
-  }, [map, lat, lng, hasPoints])
-  return null
-}
-
-// Brings a pin set from outside the map (e.g. GPS) into view; taps are already visible.
-function ShowPin({ lat, lng }) {
-  const map = useMap()
-  useEffect(() => {
-    if (!map.getBounds().contains([lat, lng])) map.setView([lat, lng], 17)
-  }, [map, lat, lng])
-  return null
-}
-
-function ClickHandler({ onClick }) {
-  useMapEvents({ click: (e) => onClick(e.latlng) })
-  return null
-}
-
-// Frames every field whenever the set of fields changes (including filtering).
+// Frames every field and boundary point whenever they change (filtering, typed coordinates).
 function FitToFields({ points, version }) {
   const map = useMap()
   useEffect(() => {
@@ -123,8 +96,6 @@ function Legend({ statuses }) {
   )
 }
 
-const vertexIcon = L.divIcon({ className: 'boundary-vertex', iconSize: [16, 16], iconAnchor: [8, 8] })
-
 function polygonCenter(points) {
   return [points.reduce((sum, p) => sum + p.lat, 0) / points.length, points.reduce((sum, p) => sum + p.lng, 0) / points.length]
 }
@@ -132,7 +103,7 @@ function polygonCenter(points) {
 // `fit` fills the screen below a page heading.
 const HEIGHTS = { default: 'h-112', small: 'h-72', large: 'h-[72vh] min-h-115', fit: 'h-[calc(100dvh-18rem)] min-h-96' }
 
-export function MapView({ fields = [], boundaryPoints = [], pin = null, onMapClick, onPointMove, fieldLinkBase = '/fields', size = 'default', openPopup = false }) {
+export function MapView({ fields = [], boundaryPoints = [], fieldLinkBase = '/fields', size = 'default', openPopup = false }) {
   const [layerId, setLayerId] = useState(loadLayerId)
   const [fullscreen, setFullscreen] = useState(false)
   const layer = BASE_LAYERS.find((l) => l.id === layerId) ?? BASE_LAYERS[0]
@@ -143,8 +114,9 @@ export function MapView({ fields = [], boundaryPoints = [], pin = null, onMapCli
   const framePoints = useMemo(() => {
     const pts = located.map((f) => [f.latitude, f.longitude])
     for (const f of located) if (Array.isArray(f.polygon_coords)) for (const p of f.polygon_coords) pts.push([p.lat, p.lng])
+    for (const p of boundaryPoints) pts.push([p.lat, p.lng])
     return pts
-  }, [located])
+  }, [located, boundaryPoints])
   const version = framePoints.map((p) => p.join(',')).join(';')
   const legendStatuses = FIELD_STATUSES.filter((s) => fields.some((f) => f.field_status === s))
 
@@ -174,10 +146,8 @@ export function MapView({ fields = [], boundaryPoints = [], pin = null, onMapCli
       </div>
 
       <MapContainer center={center} zoom={14} maxZoom={MAP_MAX_ZOOM} scrollWheelZoom className="h-full w-full rounded">
-        <RecenterOnFirstPoint center={center} hasPoints={boundaryPoints.length > 0} />
         <ResizeOnChange trigger={fullscreen} />
-        {onMapClick && <ClickHandler onClick={onMapClick} />}
-        {!onMapClick && <FitToFields points={framePoints} version={version} />}
+        <FitToFields points={framePoints} version={version} />
         {layer.tiles.map(({ url, ...options }, i) => (
           <TileLayer key={`${layer.id}-${i}`} url={url} maxZoom={MAP_MAX_ZOOM} {...options} />
         ))}
@@ -185,19 +155,7 @@ export function MapView({ fields = [], boundaryPoints = [], pin = null, onMapCli
         <MapTools points={framePoints} fullscreen={fullscreen} onFullscreen={() => setFullscreen((f) => !f)} />
         {located.map((field) => <FieldMarker key={field.id} field={field} linkBase={fieldLinkBase} openPopup={openPopup} />)}
         {boundaryPoints.length >= 3 && <Polygon positions={boundaryPoints.map((p) => [p.lat, p.lng])} pathOptions={{ color: '#1B5E20', fillOpacity: 0.3 }} />}
-        {boundaryPoints.map((point, i) =>
-          onPointMove ? (
-            <Marker key={i} position={[point.lat, point.lng]} icon={vertexIcon} draggable eventHandlers={{ dragend: (e) => onPointMove(i, e.target.getLatLng()) }} />
-          ) : (
-            <CircleMarker key={i} center={[point.lat, point.lng]} radius={6} pathOptions={{ color: '#1B5E20', fillColor: '#F9A825', fillOpacity: 1 }} />
-          ),
-        )}
-        {pin && (
-          <>
-            <ShowPin lat={pin.lat} lng={pin.lng} />
-            <Marker position={[pin.lat, pin.lng]} icon={pinIcon('#1B5E20')} draggable eventHandlers={{ dragend: (e) => onMapClick(e.target.getLatLng()) }} />
-          </>
-        )}
+        {boundaryPoints.map((point, i) => <CircleMarker key={i} center={[point.lat, point.lng]} radius={6} pathOptions={{ color: '#1B5E20', fillColor: '#F9A825', fillOpacity: 1 }} />)}
         <Legend statuses={legendStatuses} />
       </MapContainer>
     </div>

@@ -1,6 +1,6 @@
 import { Select } from '../common/Select'
 import { CROP_VARIETIES, IRRIGATION_TYPES, SEED_TYPES, SOIL_TYPES } from '../../lib/constants'
-import { localToday, plantedLabel } from '../../lib/helpers'
+import { earliestHarvest, localToday, plantedLabel } from '../../lib/helpers'
 
 const NOT_AVAILABLE = 'N/A'
 
@@ -96,7 +96,7 @@ export function FieldDetailsInputs({ details, onChange, requireSchedule = false,
           type="date"
           name="expected_harvest"
           required={requireSchedule}
-          min={details.planting_date || undefined}
+          min={earliestHarvest(details.planting_date)}
           value={details.expected_harvest}
           onChange={(e) => onChange('expected_harvest', e.target.value)}
           className="w-full rounded border px-3 py-2 text-sm"

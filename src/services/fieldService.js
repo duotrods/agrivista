@@ -81,21 +81,10 @@ export async function deleteField(fieldId, deletedBy) {
   logActivity({ userId: deletedBy, action: 'deleted_field', resourceType: 'field', resourceId: fieldId })
 }
 
-export async function updateFieldLocation(fieldId, { latitude, longitude }) {
+export async function updateFieldBoundary(fieldId, { polygonCoords, areaHectares, latitude, longitude }) {
   const { data, error } = await supabase
     .from('rice_fields')
-    .update({ latitude, longitude })
-    .eq('id', fieldId)
-    .select()
-    .single()
-  if (error) throw error
-  return data
-}
-
-export async function updateFieldBoundary(fieldId, { polygonCoords, areaHectares }) {
-  const { data, error } = await supabase
-    .from('rice_fields')
-    .update({ polygon_coords: polygonCoords, area_hectares: areaHectares })
+    .update({ polygon_coords: polygonCoords, area_hectares: areaHectares, latitude, longitude })
     .eq('id', fieldId)
     .select()
     .single()

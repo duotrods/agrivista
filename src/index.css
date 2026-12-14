@@ -158,7 +158,6 @@ h1 { line-height: 1.15; }
 .select-error { display: block; margin-top: 6px; color: #b42318; font-size: 0.75rem; }
 .select-trigger[aria-invalid=true] { border-color: #b42318; }
 .field-pin { background: none; border: 0; filter: drop-shadow(0 2px 2px rgba(0,0,0,.35)); }
-.boundary-vertex { background: #f9a825; border: 3px solid #1b5e20; border-radius: 50%; cursor: grab; box-shadow: 0 1px 4px rgba(0,0,0,.4); }
 .leaflet-container .leaflet-popup-content { margin: 12px 14px; }
 /* The popup stays white in both themes, so its colours are fixed. */
 .field-popup { display: flex; flex-direction: column; gap: 4px; min-width: 190px; font-size: 0.8125rem; color: #526158; }

@@ -6,7 +6,6 @@ import { FieldNotes } from '../../components/fields/FieldNotes'
 import { FieldReportsLGU } from '../../components/fields/FieldReportsLGU'
 import { BoundaryDrawer } from '../../components/maps/BoundaryDrawer'
 import { MapView } from '../../components/maps/MapView'
-import { PinEditor } from '../../components/maps/PinEditor'
 import { MediaGallery } from '../../components/media/MediaGallery'
 import { MediaUpload } from '../../components/media/MediaUpload'
 import { useAuth } from '../../hooks/useAuth'
@@ -39,7 +38,7 @@ export function LGUFieldView() {
   const [returning, setReturning] = useState(null)
   const [reviewNote, setReviewNote] = useState('')
   const [confirming, setConfirming] = useState(null)
-  const [editing, setEditing] = useState(null) // 'pin' | 'boundary' while staff edit the location
+  const [editing, setEditing] = useState(false) // staff entering the field's coordinates
   const mapFirst = Boolean(location.state?.mapFirst)
 
   useEffect(() => {
@@ -116,10 +115,8 @@ export function LGUFieldView() {
   const hasPin = field.latitude != null
   const map = editing ? (
     <div className="mt-4">
-      {editing === 'pin'
-        ? <PinEditor field={field} onSaved={(updated) => { setField(updated); setEditing(null) }} />
-        : <BoundaryDrawer fieldId={fieldId} initialPoints={field.polygon_coords ?? []} onSaved={(updated) => { setField(updated); setEditing(null) }} />}
-      <button type="button" onClick={() => setEditing(null)} className="mt-2 rounded border px-3 py-2 text-sm hover:bg-gray-50">Cancel</button>
+      <BoundaryDrawer fieldId={fieldId} initialPoints={field.polygon_coords ?? []} onSaved={(updated) => { setField(updated); setEditing(false) }} />
+      <button type="button" onClick={() => setEditing(false)} className="mt-2 rounded border px-3 py-2 text-sm hover:bg-gray-50">Cancel</button>
     </div>
   ) : (
     <div className="mt-4">
@@ -195,7 +192,7 @@ export function LGUFieldView() {
                 ['Crop variety', varietyLabel(field)],
                 ['Soil type', field.soil_type],
                 ['Irrigation type', field.irrigation_type],
-                ['GPS coordinates', hasPin ? `${field.latitude}, ${field.longitude}` : 'Not set yet. Add the pin below.'],
+                ['GPS coordinates', hasPin ? `${field.latitude}, ${field.longitude}` : 'Not set yet. Add the coordinates below.'],
               ].map(([label, value]) => (
                 <div key={label} className="min-w-0">
                   <dt className="text-gray-500">{label}</dt>
@@ -255,14 +252,13 @@ export function LGUFieldView() {
                 {refreshing ? 'Refreshing...' : 'Refresh Details'}
               </button>
             </div>
-            {!field.is_verified && isStaff && !hasPin && <p className="mt-2 text-sm text-amber-700">Set the field's pin on the map before approving it.</p>}
+            {!field.is_verified && isStaff && !hasPin && <p className="mt-2 text-sm text-amber-700">Add the field's coordinates before approving it.</p>}
           </section>
 
           {map}
           {isStaff && !editing && (
             <div className="mt-2 flex flex-wrap items-center gap-2">
-              <button type="button" onClick={() => setEditing('pin')} className="tb-btn">{hasPin ? 'Move pin' : 'Set pin on map'}</button>
-              <button type="button" onClick={() => setEditing('boundary')} className="tb-btn">{field.polygon_coords ? 'Redraw boundary' : 'Draw boundary'}</button>
+              <button type="button" onClick={() => setEditing(true)} className="tb-btn">{field.polygon_coords ? 'Edit coordinates' : 'Add coordinates'}</button>
               {field.is_verified && <span className="text-sm text-gray-600">Changing the location returns this field to pending review.</span>}
             </div>
           )}

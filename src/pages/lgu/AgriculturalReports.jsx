@@ -133,7 +133,6 @@ export function AgriculturalReports() {
             </Select>
           </div>
           {purok && !month && !year && <button type="button" onClick={() => setPurok('')} className="tb-btn">Clear</button>}
-          <button type="button" onClick={() => window.print()} disabled={!view} className="tb-btn"><ToolbarIcon name="print" />Print</button>
           <ExportMenu getDocument={buildDocument} formats={['pdf', 'docx', 'csv']} disabled={!view} />
         </div>
       </div>

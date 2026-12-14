@@ -43,14 +43,6 @@ export function BoundaryDrawer({ fieldId, initialPoints = [], onSaved }) {
     )
   }
 
-  function addPointAt(latlng) {
-    setPoints((prev) => [...prev, { lat: latlng.lat, lng: latlng.lng }])
-  }
-
-  function movePoint(index, latlng) {
-    setPoints((prev) => prev.map((p, i) => (i === index ? { lat: latlng.lat, lng: latlng.lng } : p)))
-  }
-
   function undoLastPoint() {
     setPoints((prev) => prev.slice(0, -1))
   }
@@ -73,7 +65,9 @@ export function BoundaryDrawer({ fieldId, initialPoints = [], onSaved }) {
     setError(null)
     try {
       const areaHectares = calculatePolygonAreaHectares(points)
-      const updated = await updateFieldBoundary(fieldId, { polygonCoords: points, areaHectares })
+      // The field's location is the average of its corners.
+      const average = (key) => Number((points.reduce((sum, p) => sum + p[key], 0) / points.length).toFixed(7))
+      const updated = await updateFieldBoundary(fieldId, { polygonCoords: points, areaHectares, latitude: average('lat'), longitude: average('lng') })
       onSaved?.(updated)
     } catch (err) {
       setError(err.message)
@@ -87,11 +81,11 @@ export function BoundaryDrawer({ fieldId, initialPoints = [], onSaved }) {
   return (
     <div className="flex flex-col gap-3">
       <p className="text-sm text-gray-600">
-        In the field: walk to each corner and tap "Add Point (GPS)" there. At a desk: click
-        directly on the map to place each corner instead, and drag a corner to fine-tune it. You need at least 3 points.
+        Type the coordinates of each corner below, or walk to each corner and tap "Add Point (GPS)" there.
+        You need at least 3 points.
       </p>
 
-      <MapView size="large" boundaryPoints={points} onMapClick={addPointAt} onPointMove={movePoint} />
+      <MapView size="large" boundaryPoints={points} />
 
       <div className="flex flex-wrap gap-2">
         <button
@@ -121,7 +115,7 @@ export function BoundaryDrawer({ fieldId, initialPoints = [], onSaved }) {
       </div>
 
       <div className="flex flex-col gap-2 rounded border p-3">
-        <label htmlFor="boundary-coordinates" className="text-sm font-medium">Or type the coordinates</label>
+        <label htmlFor="boundary-coordinates" className="text-sm font-medium">Type the coordinates</label>
         <p className="text-xs text-gray-500">One "latitude, longitude" pair per line, in order around the field. A box needs 4 pairs. You can add as many as the shape needs.</p>
         <textarea
           id="boundary-coordinates"

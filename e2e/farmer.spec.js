@@ -50,7 +50,7 @@ test.describe('farmer', () => {
     await expect(page.getByRole('button', { name: 'Add Note' })).toBeVisible()
     // Farmers do not upload photos or draw the map: LGU staff do.
     await expect(page.getByText('Upload Photo')).toHaveCount(0)
-    await expect(page.getByRole('button', { name: 'Redraw Boundary' })).toHaveCount(0)
+    await expect(page.getByRole('button', { name: /coordinates/ })).toHaveCount(0)
     await expect(page.getByRole('button', { name: 'Delete Field' })).toBeVisible()
     for (const label of ['Owner name', 'Maintainer name', 'Area (hectares)']) {
       await expect(page.getByLabel(label)).toHaveAttribute('required', '')
@@ -93,6 +93,8 @@ test.describe('farmer', () => {
     await pick(page, 'Field status', 'Planted')
     await expect(panel.getByRole('combobox', { name: 'Field status' })).toContainText('Land preparation')
 
+    // The harvest calendar starts one month after planting.
+    await expect(panel.getByLabel('Estimated harvest')).toHaveAttribute('min', '2099-02-10')
     await panel.getByLabel('Estimated harvest').fill('2099-05-20')
     await panel.getByLabel(/planted/).fill('2099-06-01')
     await expect(panel.getByLabel('Estimated harvest')).toHaveValue('')
