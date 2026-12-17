@@ -9,7 +9,7 @@ import { MapView } from '../../components/maps/MapView'
 import { MediaGallery } from '../../components/media/MediaGallery'
 import { useAuth } from '../../hooks/useAuth'
 import { FIELD_STATUS_LABELS, SEED_TYPES } from '../../lib/constants'
-import { plantedLabel, reconcileDates, varietyLabel } from '../../lib/helpers'
+import { harvestText, plantedLabel, reconcileDates, varietyLabel } from '../../lib/helpers'
 import {
   deleteField,
   getField,
@@ -81,8 +81,9 @@ export function FieldDetail() {
       )
       if (cleaned.crop_variety !== 'Other') cleaned.crop_variety_other = null
       if (cleaned.area_hectares !== null) cleaned.area_hectares = Number(cleaned.area_hectares)
+      const { status, expectedHarvest } = reconcileDates({ plantingDate: cleaned.planting_date, variety: cleaned.crop_variety, status: field.field_status })
+      cleaned.expected_harvest = expectedHarvest || null
       let updated = await updateFieldDetails(fieldId, cleaned, user.id)
-      const { status } = reconcileDates({ plantingDate: cleaned.planting_date, expectedHarvest: cleaned.expected_harvest, status: field.field_status })
       if (status !== field.field_status) {
         await updateFieldStatus({ fieldId, changedBy: user.id, oldStatus: field.field_status, newStatus: status, remarks: 'Date planted is in the future' })
         updated = { ...updated, field_status: status }
@@ -161,7 +162,7 @@ export function FieldDetail() {
               dateNote={dateNote}
               onChange={(name, value) => {
                 const next = { ...details, [name]: value }
-                const fixed = reconcileDates({ plantingDate: next.planting_date, expectedHarvest: next.expected_harvest, status: field.field_status })
+                const fixed = reconcileDates({ plantingDate: next.planting_date, variety: next.crop_variety, status: field.field_status })
                 setDetails({ ...next, expected_harvest: fixed.expectedHarvest })
                 setDateNote(fixed.note)
               }}
@@ -182,7 +183,7 @@ export function FieldDetail() {
               ['Area (hectares)', field.area_hectares],
               ['Inbred / Hybrid', SEED_TYPES.find((t) => t.value === field.seed_type)?.label ?? field.seed_type],
               [plantedLabel(field.planting_date), field.planting_date],
-              ['Estimated harvest', field.expected_harvest],
+              ['Estimated harvest', harvestText(field)],
               ['Crop variety', varietyLabel(field)],
               ['Soil type', field.soil_type],
               ['Irrigation type', field.irrigation_type],

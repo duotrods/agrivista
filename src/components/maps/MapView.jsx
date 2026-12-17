@@ -109,8 +109,8 @@ export function MapView({ fields = [], boundaryPoints = [], fieldLinkBase = '/fi
   const layer = BASE_LAYERS.find((l) => l.id === layerId) ?? BASE_LAYERS[0]
   const center = boundaryPoints.length > 0 ? polygonCenter(boundaryPoints) : DEFAULT_CENTER
 
-  // Fields staff have not pinned yet have no coordinates.
-  const located = useMemo(() => fields.filter((f) => f.latitude != null && f.longitude != null), [fields])
+  // Fields staff have not located yet have no coordinates; rejected entries are kept off the map.
+  const located = useMemo(() => fields.filter((f) => f.latitude != null && f.longitude != null && f.review_status !== 'rejected'), [fields])
   const framePoints = useMemo(() => {
     const pts = located.map((f) => [f.latitude, f.longitude])
     for (const f of located) if (Array.isArray(f.polygon_coords)) for (const p of f.polygon_coords) pts.push([p.lat, p.lng])

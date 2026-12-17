@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom'
 import { ToolbarIcon } from '../../components/dashboard/ToolbarIcon'
 import { ReportDetails } from '../../components/fields/ReportDetails'
 import { ReportDrawer } from '../../components/fields/ReportDrawer'
+import { SearchBox, matches } from '../../components/common/SearchBox'
 import { PageHeader } from '../../components/layout/PageHeader'
 import { useAuth } from '../../hooks/useAuth'
 import { FIELD_STATUS_LABELS } from '../../lib/constants'
@@ -21,6 +22,7 @@ export function Monitoring() {
   const [error, setError] = useState(null)
   const [notice, setNotice] = useState(null)
   const [reporting, setReporting] = useState(null) // null = closed, '' = open without a field, id = preselected
+  const [search, setSearch] = useState('')
 
   useEffect(() => {
     if (!user) return
@@ -39,6 +41,9 @@ export function Monitoring() {
     for (const r of reports) if (!latest.has(r.field_id)) latest.set(r.field_id, r)
     return latest
   }, [reports])
+
+  const shownFields = fields.filter((f) => matches(search, f.field_name, FIELD_STATUS_LABELS[f.field_status]))
+  const shownReports = reports.filter((r) => matches(search, r.field?.field_name, label(r.field_condition ?? ''), r.summary))
 
   function handleSubmitted(report, { statusError } = {}) {
     const field = fields.find((f) => f.id === report.field_id)
@@ -61,10 +66,12 @@ export function Monitoring() {
       {notice && <p role="status" className="dash-note">{notice}</p>}
       {error && <p className="mb-4 text-sm text-red-600">{error}</p>}
 
-      <section className="dash-card">
+      <SearchBox label="Search monitoring" placeholder="Search field, status, condition" value={search} onChange={setSearch} />
+
+      <section className="dash-card mt-4">
         <div className="dash-card-head">
           <h2>My fields</h2>
-          <span>{fields.length} {fields.length === 1 ? 'field' : 'fields'}</span>
+          <span>{shownFields.length} {shownFields.length === 1 ? 'field' : 'fields'}</span>
         </div>
         {loading && <p className="dash-empty">Loading fields...</p>}
         {!loading && fields.length === 0 && <p className="dash-empty">No fields yet. <Link to="/fields/new" className="text-green-700 underline">Add one</Link>.</p>}
@@ -74,7 +81,7 @@ export function Monitoring() {
               <tr><th>Field</th><th>Field status</th><th>Last condition</th><th>Last report</th><th className="cell-actions">Actions</th></tr>
             </thead>
             <tbody>
-              {fields.map((f) => {
+              {shownFields.map((f) => {
                 const last = latestByField.get(f.id)
                 return (
                   <tr key={f.id}>
@@ -95,16 +102,18 @@ export function Monitoring() {
             </tbody>
           </table>
         )}
+        {fields.length > 0 && shownFields.length === 0 && <p className="dash-empty">No fields match your search.</p>}
       </section>
 
       <section className="dash-card mt-4">
         <div className="dash-card-head">
           <h2>Submitted reports</h2>
-          <span>{reports.length} {reports.length === 1 ? 'report' : 'reports'}</span>
+          <span>{shownReports.length} {shownReports.length === 1 ? 'report' : 'reports'}</span>
         </div>
         {!loading && reports.length === 0 && <p className="dash-empty">No reports submitted yet.</p>}
+        {reports.length > 0 && shownReports.length === 0 && <p className="dash-empty">No reports match your search.</p>}
         <ul className="dash-list">
-          {reports.map((r) => (
+          {shownReports.map((r) => (
             <li key={r.id}>
               <div className="flex items-start justify-between gap-3">
                 <Link to={`/fields/${r.field_id}`} className="dash-list-title">{r.field?.field_name ?? 'Field'}</Link>

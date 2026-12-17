@@ -4,7 +4,7 @@ import { ARFieldView } from '../../components/ar/ARFieldView'
 import { StatCard } from '../../components/dashboard/StatCard'
 import { ToolbarIcon } from '../../components/dashboard/ToolbarIcon'
 import { useAuth } from '../../hooks/useAuth'
-import { isReadyToHarvest } from '../../lib/helpers'
+import { harvestText, isReadyToHarvest } from '../../lib/helpers'
 import { listFieldsForFarmer } from '../../services/fieldService'
 import { createHarvestReminders, listNotifications } from '../../services/notificationService'
 
@@ -66,7 +66,7 @@ export function FarmerDashboard() {
             {upcoming.slice(0, 5).map((f) => (
               <li key={f.id} className="dash-row">
                 <Link to={`/fields/${f.id}`} className="dash-list-title">{f.field_name}</Link>
-                <span className="dash-list-meta">{new Date(f.expected_harvest).toLocaleDateString()}</span>
+                <span className="dash-list-meta">{harvestText(f)}</span>
               </li>
             ))}
           </ul>

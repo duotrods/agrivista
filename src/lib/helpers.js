@@ -134,31 +134,41 @@ export const plantedLabel = (date) => (date && date > localToday() ? 'Date to be
 
 export const localToday = () => new Date(Date.now() - new Date().getTimezoneOffset() * LOCAL_DAY_MS).toISOString().slice(0, 10)
 
-/** The first harvest date allowed: one month after planting (31 January gives 28 February). */
-export function earliestHarvest(plantingDate) {
-  if (!plantingDate) return undefined
-  const [year, month, day] = plantingDate.split('-').map(Number)
-  const lastDay = new Date(Date.UTC(year, month + 1, 0)).getUTCDate()
-  return new Date(Date.UTC(year, month, Math.min(day, lastDay))).toISOString().slice(0, 10)
+// Days from planting to harvest [earliest, latest]. PhilRice gives 104-112 for Rc216 and 106-114 for Rc222;
+// shortcut: IR64, PSB Rc82 and "Other" are estimates, replace them with the LGU agriculturist's figures.
+const MATURITY_DAYS = { 'NSIC Rc222': [106, 114], 'NSIC Rc216': [104, 112], IR64: [107, 116], 'PSB Rc82': [105, 112], Other: [105, 125] }
+
+/** The harvest window for a planting date and crop variety, or null until both are known. */
+export function harvestRange(plantingDate, variety) {
+  const days = MATURITY_DAYS[variety]
+  if (!plantingDate || !days) return null
+  const [from, to] = days.map((n) => new Date(Date.parse(plantingDate) + n * DAYS_MS).toISOString().slice(0, 10))
+  return { from, to }
+}
+
+export const formatRange = ({ from, to }) => {
+  const format = (date) => new Date(date).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' })
+  return `${format(from)} – ${format(to)}`
+}
+
+/** A saved field's harvest: the window when its saved date came from it, otherwise the saved date. */
+export function harvestText(field) {
+  const range = harvestRange(field.planting_date, field.crop_variety)
+  return range && range.from === field.expected_harvest ? formatRange(range) : field.expected_harvest
 }
 
 /**
  * Keeps date planted, estimated harvest and field status consistent: a crop cannot be planted, growing or
- * harvested before its planting date, and cannot be harvested before it is planted. Returns the fixed
- * values, plus a note for the farmer when something was changed.
+ * harvested before its planting date, and the harvest date is worked out from that date and the variety
+ * (the first day of the window is what gets saved). Returns the values, plus a note when status changed.
  */
-export function reconcileDates({ plantingDate, expectedHarvest, status }) {
-  const notes = []
+export function reconcileDates({ plantingDate, variety, status }) {
+  let note = ''
   if (plantingDate && plantingDate > localToday() && ['planted', 'growing', 'harvested'].includes(status)) {
     status = 'land_prep'
-    notes.push('Planting date is in the future, so field status is set to Land preparation.')
+    note = 'Planting date is in the future, so field status is set to Land preparation.'
   }
-  // A year still being typed reads 0002, 0020, 0202: leave it alone until it is complete.
-  if (plantingDate && expectedHarvest && !expectedHarvest.startsWith('0') && expectedHarvest < earliestHarvest(plantingDate)) {
-    expectedHarvest = ''
-    notes.push('Estimated harvest was cleared because it must be at least one month after the planting date.')
-  }
-  return { expectedHarvest, status, note: notes.join(' ') }
+  return { expectedHarvest: harvestRange(plantingDate, variety)?.from ?? '', status, note }
 }
 
 /** The crop variety for display. Charts and counts use crop_variety alone, so they still group these as "Other". */

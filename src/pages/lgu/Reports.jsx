@@ -1,3 +1,4 @@
+import { SearchBox, matches } from '../../components/common/SearchBox'
 import { PageHeader } from '../../components/layout/PageHeader'
 import { useEffect, useState } from 'react'
 import { ReportDetails } from '../../components/fields/ReportDetails'
@@ -14,6 +15,8 @@ export function Reports() {
   const [openId, setOpenId] = useState(null)
   const [validating, setValidating] = useState(false)
   const [confirm, setConfirm] = useState(null)
+  const [search, setSearch] = useState('')
+  const shown = reports.filter((r) => matches(search, r.field?.field_name, r.submitter?.full_name, r.field?.purok, r.field_condition?.replace(/_/g, ' '), reportStatus(r).label))
   const selected = reports.find((r) => r.id === openId)
 
   useEffect(() => {
@@ -43,11 +46,13 @@ export function Reports() {
     <div className="page-container">
       <PageHeader title="Monitoring reports" description="Reports submitted by farmers for validation and follow-up." />
       {error && <p className="mb-4 text-sm text-red-600">{error}</p>}
-      <section className="dash-card">
-        <div className="dash-card-head"><h2>Reports from farmers</h2><span>{reports.length} {reports.length === 1 ? 'report' : 'reports'}</span></div>
+      <SearchBox label="Search reports" placeholder="Search field, farmer, purok, status" value={search} onChange={setSearch} />
+      <section className="dash-card mt-4">
+        <div className="dash-card-head"><h2>Reports from farmers</h2><span>{shown.length} {shown.length === 1 ? 'report' : 'reports'}</span></div>
         {reports.length === 0 && <p className="dash-empty">No reports submitted yet.</p>}
+        {reports.length > 0 && shown.length === 0 && <p className="dash-empty">No reports match your search.</p>}
         <ul className="dash-list">
-          {reports.map((r) => (
+          {shown.map((r) => (
             <li key={r.id} className="is-clickable">
               <div className="flex items-start justify-between gap-3">
                 <div>

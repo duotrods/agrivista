@@ -35,7 +35,7 @@ export function AddFieldDrawer({ onClose }) {
 
   // Every change to the dates or field status goes through here so they cannot contradict each other.
   function update(nextDetails, nextStatus) {
-    const fixed = reconcileDates({ plantingDate: nextDetails.planting_date, expectedHarvest: nextDetails.expected_harvest, status: nextStatus })
+    const fixed = reconcileDates({ plantingDate: nextDetails.planting_date, variety: nextDetails.crop_variety, status: nextStatus })
     setDetails({ ...nextDetails, expected_harvest: fixed.expectedHarvest })
     setFieldStatus(fixed.status)
     setDateNote(fixed.note)

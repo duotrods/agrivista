@@ -1,6 +1,6 @@
 import { Select } from '../common/Select'
 import { CROP_VARIETIES, IRRIGATION_TYPES, SEED_TYPES, SOIL_TYPES } from '../../lib/constants'
-import { earliestHarvest, localToday, plantedLabel } from '../../lib/helpers'
+import { formatRange, harvestRange, localToday, plantedLabel } from '../../lib/helpers'
 
 const NOT_AVAILABLE = 'N/A'
 
@@ -42,6 +42,7 @@ function NameField({ name, label, details, onChange }) {
 // `requireSchedule`: planting and harvest dates feed the LGU harvest numbers, so they are
 // required once the crop is planted (not for fallow or land-preparation fields).
 export function FieldDetailsInputs({ details, onChange, requireSchedule = false, dateNote = '', children }) {
+  const harvest = harvestRange(details.planting_date, details.crop_variety)
   return (
     <div className="form-grid">
       <NameField name="owner_name" label="Owner name" details={details} onChange={onChange} />
@@ -90,18 +91,13 @@ export function FieldDetailsInputs({ details, onChange, requireSchedule = false,
         />
         {dateNote && <span role="status" className="text-sm font-normal text-amber-700">{dateNote}</span>}
       </div>
-      <label className="form-field">
-        <span>Estimated harvest{requireSchedule && <span className="text-red-600"> *</span>}<Bisaya>Gibanabana nga petsa sa ani</Bisaya></span>
-        <input
-          type="date"
-          name="expected_harvest"
-          required={requireSchedule}
-          min={earliestHarvest(details.planting_date)}
-          value={details.expected_harvest}
-          onChange={(e) => onChange('expected_harvest', e.target.value)}
-          className="w-full rounded border px-3 py-2 text-sm"
-        />
-      </label>
+      <div className="form-field">
+        <label htmlFor="estimated_harvest">Estimated harvest<Bisaya>Gibanabana nga petsa sa ani</Bisaya></label>
+        <output id="estimated_harvest" className="rounded border bg-gray-100 px-3 py-2 text-sm text-gray-700">
+          {harvest ? formatRange(harvest) : 'Choose the planting date and crop variety'}
+        </output>
+        <span className="form-hint">Worked out for you. The real harvest can differ.</span>
+      </div>
       {[
         { name: 'crop_variety', label: 'Crop variety', options: CROP_VARIETIES },
         { name: 'soil_type', label: 'Soil type', options: SOIL_TYPES },

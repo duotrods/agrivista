@@ -130,6 +130,7 @@ test.describe('LGU staff', () => {
     await page.getByLabel('Type the coordinates').fill('7.0, 125.0\n7.0, 125.002\n7.002, 125.002\n7.002, 125.0')
     await page.getByRole('button', { name: 'Add These Points' }).click()
     await page.getByRole('button', { name: 'Save Boundary' }).click()
+    await page.getByRole('dialog', { name: 'Save this boundary?' }).getByRole('button', { name: 'Save' }).click()
     // The location is worked out from the corners.
     await expect.poll(() => backend.writes.find((w) => w.method === 'PATCH' && w.table === 'rice_fields')?.body).toMatchObject({ latitude: 7.001, longitude: 125.001 })
     await expect(page.getByRole('button', { name: 'Approve for Community' })).toBeEnabled()
@@ -146,6 +147,10 @@ test.describe('LGU staff', () => {
     await page.getByRole('button', { name: 'Add These Points' }).click()
     await expect(page.getByRole('button', { name: /Add Point \(GPS\) — 4 so far/ })).toBeVisible()
     await page.getByRole('button', { name: 'Save Boundary' }).click()
+    await page.getByRole('dialog', { name: 'Save this boundary?' }).getByRole('button', { name: 'Cancel' }).click()
+    expect(backend.writes.filter((w) => w.table === 'rice_fields')).toHaveLength(0)
+    await page.getByRole('button', { name: 'Save Boundary' }).click()
+    await page.getByRole('dialog', { name: 'Save this boundary?' }).getByRole('button', { name: 'Save' }).click()
     await expect.poll(() => backend.writes.find((w) => w.method === 'PATCH' && w.table === 'rice_fields')?.body.polygon_coords).toEqual([
       { lat: 7.0731, lng: 125.5986 }, { lat: 7.0731, lng: 125.5992 }, { lat: 7.0726, lng: 125.5992 }, { lat: 7.0726, lng: 125.5986 },
     ])
@@ -170,6 +175,23 @@ test.describe('LGU staff', () => {
     await expect.poll(() => backend.writes.find((w) => w.method === 'PATCH' && w.table === 'field_reports')?.body.status).toBe('reviewed')
     await expect.poll(() => backend.writes.find((w) => w.table === 'notifications' && w.body.title === 'Report validated')?.body.user_id).toBe(IDS.farmer)
     await expect(page.getByRole('button', { name: 'Validate' })).toHaveCount(0)
+  })
+
+  test('staff can search monitoring reports', async ({ page }) => {
+    await page.goto('/lgu/reports')
+    await page.getByLabel('Search reports').fill('fe farmer')
+    await expect(page.locator('.dash-list > li').first()).toBeVisible()
+    await page.getByLabel('Search reports').fill('zzz')
+    await expect(page.getByText('No reports match your search.')).toBeVisible()
+  })
+
+  test('a rejected field has no pin on the map', async ({ page }) => {
+    const data = seed()
+    data.rice_fields = [{ ...data.rice_fields.find((f) => f.id === IDS.fieldPending), review_status: 'rejected', is_verified: false }]
+    backend = await mockSupabase(page, { as: 'lgu', overrides: data })
+    await page.goto(`/lgu/fields/${IDS.fieldPending}`)
+    await expect(page.locator('.leaflet-container')).toBeVisible()
+    await expect(page.locator('.field-pin')).toHaveCount(0)
   })
 
   test('clicking a monitoring report card opens its details in a popup, with no link to the field', async ({ page }) => {

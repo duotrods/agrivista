@@ -107,7 +107,7 @@ export function ARFieldView({ fields, linkBase = '/fields', onClose }) {
 
   const inRange = position
     ? fields
-        .filter((field) => field.latitude != null && field.longitude != null)
+        .filter((field) => field.latitude != null && field.longitude != null && field.review_status !== 'rejected')
         .map((field) => {
           const target = { lat: field.latitude, lng: field.longitude }
           const distance = calculateDistanceMeters(position, target)

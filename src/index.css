@@ -448,6 +448,8 @@ html[data-theme=dark] .dash-subtext { color: #93a499; }
 
 /* Compact tables inside dashboard-style cards */
 .page-container table.dash-table { width: 100%; min-width: 0; border-collapse: collapse; margin-top: 4px; }
+/* Left-aligned columns need a gap between them; phones stack the cells instead. */
+@media (min-width: 641px) { .page-container table.dash-table.is-text :is(th, td):not(:last-child) { padding-right: 14px; } }
 .page-container .dash-table th { padding: 8px 0; text-align: left; font-size: 0.625rem; font-weight: 650; letter-spacing: .8px; text-transform: uppercase; color: #7a8a78; }
 .page-container .dash-table td { padding: 11px 0; font-size: 0.8125rem; border-top: 1px solid #eef1ea; color: #2d3b33; }
 .page-container .dash-table th:not(:first-child), .page-container .dash-table td:not(:first-child) { text-align: right; }

@@ -20,7 +20,7 @@ const REGISTRY_ROWS_PER_PAGE = 28
 // One line per row (long text is cut with ...), so every page holds the same number of rows.
 const REGISTRY_WIDTHS = [26, 118, 106, 76, 46, 40, 40, 66, 80, 62, 62, 56]
 
-function drawRegistry(pdf, autoTable, section) {
+function drawRegistry(pdf, autoTable, section, printed) {
   const { head, rows, registry } = section
   const margin = 28
   const pages = Math.max(1, Math.ceil(rows.length / REGISTRY_ROWS_PER_PAGE))
@@ -70,6 +70,7 @@ function drawRegistry(pdf, autoTable, section) {
     pdf.setFontSize(9)
     pdf.setTextColor(27, 58, 42)
     pdf.text(`REGISTRY PAGE ${page + 1} OF ${pages}`, margin, pdf.internal.pageSize.getHeight() - 22)
+    pdf.text(printed, pdf.internal.pageSize.getWidth() - margin, pdf.internal.pageSize.getHeight() - 22, { align: 'right' })
   }
 }
 
@@ -85,12 +86,13 @@ export async function exportPdf(doc) {
   pdf.setFont('helvetica', 'normal')
   pdf.setFontSize(10)
   pdf.setTextColor(111, 125, 114)
-  if (doc.subtitle) pdf.text(text(doc.subtitle), margin, 70)
+  const printed = `Date printed: ${new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}`
+  pdf.text(printed, margin, 70)
 
   let y = 94
   for (const section of doc.sections) {
     if (section.registry) {
-      drawRegistry(pdf, autoTable, section)
+      drawRegistry(pdf, autoTable, section, printed)
       y = null
       continue
     }

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import { ToolbarIcon } from '../../components/dashboard/ToolbarIcon'
 import { Select } from '../../components/common/Select'
 import { PageHeader } from '../../components/layout/PageHeader'
 import { FIELD_STATUSES, FIELD_STATUS_LABELS, PUROKS } from '../../lib/constants'
@@ -56,7 +57,7 @@ export function RiceFields() {
       <PageHeader title="Rice fields" description="All registered rice fields in Barangay Caganganan." />
       {error && <p className="mb-4 text-sm text-red-600">{error}</p>}
       <div className="mb-4 flex flex-wrap gap-2">
-        <input type="search" aria-label="Search fields" placeholder="Search field or farmer" value={search} onChange={(e) => setSearch(e.target.value)} className="rounded border px-3 py-2 text-sm" />
+        <input type="search" aria-label="Search fields" placeholder="Search field or farmer" value={search} onChange={(e) => setSearch(e.target.value)} className="w-56 rounded border px-3 py-2 text-sm" />
         <Select aria-label="Filter by purok" value={purok} onChange={(e) => setPurok(e.target.value)} className="rounded border px-3 py-2 text-sm">
           <option value="">All puroks</option>
           {PUROKS.map((p) => <option key={p} value={p}>{p}</option>)}
@@ -102,28 +103,35 @@ export function RiceFields() {
         </ul>
       )}
       {view === 'table' && visible.length > 0 && (
-        <div className="overflow-x-auto rounded border">
-          <table className="responsive-table w-full text-left text-sm">
-            <thead className="bg-gray-50">
-              <tr><th className="p-2">Field</th><th className="p-2">Farmer</th><th className="p-2">Purok</th><th className="p-2">Field status</th><th className="p-2">Area</th><th className="p-2">Review</th></tr>
+        <section className="dash-card">
+          <div className="dash-card-head">
+            <h2>Field directory</h2>
+            <span>{visible.length} of {fields.length}</span>
+          </div>
+          <table className="dash-table is-text responsive-table">
+            <thead>
+              <tr><th>Field</th><th>Farmer</th><th>Purok</th><th>Field status</th><th>Area</th><th>Review</th><th className="cell-actions">Actions</th></tr>
             </thead>
             <tbody>
               {visible.map((field) => {
                 const [text, tone] = reviewBadge(field)
                 return (
-                  <tr key={field.id} className="cursor-pointer border-t" onClick={(e) => { if (!e.target.closest('a')) navigate(`/lgu/fields/${field.id}`, { state: MAP_FIRST }) }}>
-                    <td data-label="Field" className="p-2"><Link to={`/lgu/fields/${field.id}`} state={MAP_FIRST} className="text-green-700 hover:underline">{field.field_name}</Link></td>
-                    <td data-label="Farmer" className="p-2">{field.farmer?.full_name ?? 'Unknown farmer'}</td>
-                    <td data-label="Purok" className="p-2">{field.purok ?? '—'}</td>
-                    <td data-label="Field status" className="p-2">{FIELD_STATUS_LABELS[field.field_status] ?? field.field_status}</td>
-                    <td data-label="Area" className="p-2">{field.area_hectares != null ? `${field.area_hectares} ha` : '—'}</td>
-                    <td data-label="Review" className="p-2"><span className={`rounded px-2 py-0.5 text-xs ${tone}`}>{text}</span></td>
+                  <tr key={field.id} className="cursor-pointer" onClick={(e) => { if (!e.target.closest('a')) navigate(`/lgu/fields/${field.id}`, { state: MAP_FIRST }) }}>
+                    <td data-label="Field"><Link to={`/lgu/fields/${field.id}`} state={MAP_FIRST} className="dash-list-title">{field.field_name}</Link></td>
+                    <td data-label="Farmer">{field.farmer?.full_name ?? 'Unknown farmer'}</td>
+                    <td data-label="Purok">{field.purok ?? '—'}</td>
+                    <td data-label="Field status"><span className="status-pill">{FIELD_STATUS_LABELS[field.field_status] ?? field.field_status}</span></td>
+                    <td data-label="Area">{field.area_hectares != null ? `${field.area_hectares} ha` : '—'}</td>
+                    <td data-label="Review"><span className={`stat-pill ${tone}`}>{text}</span></td>
+                    <td data-label="Actions" className="cell-actions">
+                      <div className="row-actions"><Link to={`/lgu/fields/${field.id}`} state={MAP_FIRST} className="row-btn"><ToolbarIcon name="eye" />View</Link></div>
+                    </td>
                   </tr>
                 )
               })}
             </tbody>
           </table>
-        </div>
+        </section>
       )}
       {view === 'list' && <ul className="flex flex-col gap-2">
         {visible.map((field) => {

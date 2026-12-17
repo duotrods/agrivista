@@ -82,23 +82,24 @@ test.describe('farmer', () => {
     await expect(owner).toHaveValue('')
   })
 
-  test('a future planting date resets the field status and clears an earlier harvest date', async ({ page }) => {
+  test('a future planting date resets the field status, and the harvest window follows the date', async ({ page }) => {
     await page.goto('/fields/new')
     const panel = page.getByRole('dialog', { name: 'Add a new field' })
     await pick(page, 'Field status', 'Planted')
     await panel.getByLabel(/planted/).fill('2099-01-10')
     await expect(panel.getByRole('combobox', { name: 'Field status' })).toContainText('Land preparation')
-    await expect(panel.getByRole('status')).toContainText('Planting date is in the future')
+    await expect(panel.locator('span[role=status]')).toContainText('Planting date is in the future')
 
     await pick(page, 'Field status', 'Planted')
     await expect(panel.getByRole('combobox', { name: 'Field status' })).toContainText('Land preparation')
 
-    // The harvest calendar starts one month after planting.
-    await expect(panel.getByLabel('Estimated harvest')).toHaveAttribute('min', '2099-02-10')
-    await panel.getByLabel('Estimated harvest').fill('2099-05-20')
+    // The harvest window is worked out from the planting date and variety, not typed.
+    const harvest = panel.getByLabel('Estimated harvest')
+    await expect(harvest).toContainText('Choose the planting date and crop variety')
+    await pick(page, 'Crop variety', 'NSIC Rc222')
+    await expect(harvest).toContainText('Apr 26, 2099 – May 4, 2099')
     await panel.getByLabel(/planted/).fill('2099-06-01')
-    await expect(panel.getByLabel('Estimated harvest')).toHaveValue('')
-    await expect(panel.getByRole('status')).toContainText('Estimated harvest was cleared')
+    await expect(harvest).toContainText('Sep 15, 2099 – Sep 23, 2099')
 
     // A date that has already passed leaves the chosen status alone.
     await panel.getByLabel(/planted/).fill('2020-01-10')
@@ -198,8 +199,19 @@ test.describe('farmer', () => {
     await expect(panel).toBeVisible()
     await expect(panel.getByRole('combobox', { name: 'Field', exact: true })).toContainText('Palayan sa Taas')
     await expect(panel.getByRole('combobox', { name: 'Field status' })).toContainText('Planted')
+    // The report date is always today and cannot be changed.
+    await expect(panel.getByLabel('Report date')).toHaveAttribute('readonly', '')
+    await expect(panel.getByLabel('Report date')).toHaveValue(new Date().toLocaleDateString('en-CA'))
     await panel.getByRole('button', { name: 'Submit Report' }).click()
     expect(backend.writes.filter((w) => w.table === 'field_reports')).toHaveLength(0)
+  })
+
+  test('Monitoring search narrows the fields', async ({ page }) => {
+    await page.goto('/monitoring')
+    await page.getByLabel('Search monitoring').fill('sa taas')
+    await expect(page.locator('tbody tr')).toHaveCount(1)
+    await page.getByLabel('Search monitoring').fill('zzz')
+    await expect(page.getByText('No fields match your search.')).toBeVisible()
   })
 
   test('a field still waiting for LGU approval cannot be reported on', async ({ page }) => {

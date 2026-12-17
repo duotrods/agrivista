@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { ConfirmDialog } from '../common/ConfirmDialog'
 import { calculatePolygonAreaHectares } from '../../lib/helpers'
 import { updateFieldBoundary } from '../../services/fieldService'
 import { MapView } from './MapView'
@@ -21,6 +22,7 @@ export function BoundaryDrawer({ fieldId, initialPoints = [], onSaved }) {
   const [points, setPoints] = useState(initialPoints)
   const [capturing, setCapturing] = useState(false)
   const [saving, setSaving] = useState(false)
+  const [confirming, setConfirming] = useState(false)
   const [coordText, setCoordText] = useState('')
   const [error, setError] = useState(null)
 
@@ -73,6 +75,7 @@ export function BoundaryDrawer({ fieldId, initialPoints = [], onSaved }) {
       setError(err.message)
     } finally {
       setSaving(false)
+      setConfirming(false)
     }
   }
 
@@ -135,12 +138,21 @@ export function BoundaryDrawer({ fieldId, initialPoints = [], onSaved }) {
 
       <button
         type="button"
-        onClick={handleSave}
+        onClick={() => setConfirming(true)}
         disabled={points.length < 3 || saving}
         className="w-fit rounded bg-green-800 px-3 py-2 text-sm text-white hover:bg-green-700 disabled:opacity-50"
       >
-        {saving ? 'Saving...' : 'Save Boundary'}
+        Save Boundary
       </button>
+      <ConfirmDialog
+        open={confirming}
+        title="Save this boundary?"
+        message={`${points.length} points, about ${area} hectares. This replaces the field's saved location and area.`}
+        confirmLabel="Save"
+        busy={saving}
+        onConfirm={handleSave}
+        onCancel={() => setConfirming(false)}
+      />
     </div>
   )
 }

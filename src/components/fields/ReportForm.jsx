@@ -2,12 +2,12 @@ import { useState } from 'react'
 import { PhotoPicker } from '../common/PhotoPicker'
 import { Select } from '../common/Select'
 import { FIELD_STATUSES, FIELD_STATUS_LABELS, HEALTH_STATUSES } from '../../lib/constants'
+import { localToday } from '../../lib/helpers'
 import { useAuth } from '../../hooks/useAuth'
 import { updateFieldStatus } from '../../services/fieldService'
 import { submitReport } from '../../services/reportService'
 
 const label = (value) => value.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase())
-const today = () => new Date().toISOString().slice(0, 10)
 const Req = () => <span className="text-red-600"> *</span>
 
 // Monitoring report form. Pass `fields` to let the farmer pick a field. `formId` and
@@ -15,7 +15,8 @@ const Req = () => <span className="text-red-600"> *</span>
 export function ReportForm({ fields = [], initialFieldId, formId, hideSubmit = false, onBusyChange, onSubmitted }) {
   const { user } = useAuth()
   const [fieldId, setFieldId] = useState(initialFieldId ?? fields[0]?.id ?? '')
-  const [reportDate, setReportDate] = useState(today())
+  // Always today: a report describes the field as it is now.
+  const reportDate = localToday()
   const [fieldStatus, setFieldStatus] = useState(() => fields.find((f) => f.id === (initialFieldId ?? fields[0]?.id))?.field_status ?? '')
   const [fieldCondition, setFieldCondition] = useState('')
   const [summary, setSummary] = useState('')
@@ -65,7 +66,7 @@ export function ReportForm({ fields = [], initialFieldId, formId, hideSubmit = f
         </div>
         <div className="form-field">
           <label htmlFor="report-date">Report date<Req /></label>
-          <input id="report-date" type="date" value={reportDate} max={today()} onChange={(e) => setReportDate(e.target.value)} required className="rounded border px-3 py-2 text-sm" />
+          <input id="report-date" type="date" value={reportDate} readOnly className="rounded border bg-gray-100 px-3 py-2 text-sm text-gray-600" />
         </div>
         <div className="form-field">
           <span>Field status<Req /></span>
